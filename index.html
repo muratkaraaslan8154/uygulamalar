@@ -113,6 +113,55 @@
     .dark .tree-branch-guide::before {
       background-color: rgba(148, 163, 184, 0.16);
     }
+
+    /* Sürükle-Bırak (PC Fare + Mobil/Tablet Dokunmatik) Stilleri */
+    body.dnd-active,
+    body.dnd-active * {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      cursor: grabbing !important;
+    }
+    .dnd-handle {
+      cursor: grab;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+    .dnd-handle:active {
+      cursor: grabbing;
+    }
+    .dnd-dragging-source {
+      opacity: 0.32 !important;
+      transform: scale(0.98) !important;
+      outline: 2px dashed rgba(59, 130, 246, 0.55);
+      outline-offset: 1px;
+    }
+    .dnd-drop-before {
+      position: relative;
+      box-shadow: 0 -2px 0 0 #3b82f6, 0 -4px 10px -2px rgba(59, 130, 246, 0.45) !important;
+    }
+    .dnd-drop-after {
+      position: relative;
+      box-shadow: 0 2px 0 0 #3b82f6, 0 4px 10px -2px rgba(59, 130, 246, 0.45) !important;
+    }
+    .dnd-drop-inside {
+      outline: 2px solid #10b981 !important;
+      outline-offset: -1px;
+      background-color: rgba(16, 185, 129, 0.14) !important;
+    }
+    .dnd-card-before {
+      box-shadow: -3px 0 0 0 #3b82f6, 0 0 0 2px rgba(59, 130, 246, 0.35) !important;
+    }
+    .dnd-card-after {
+      box-shadow: 3px 0 0 0 #3b82f6, 0 0 0 2px rgba(59, 130, 246, 0.35) !important;
+    }
+    #dndFloatingGhost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.02);
+      transition: none !important;
+      max-width: 280px;
+    }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col font-sans bg-grid-pattern antialiased selection:bg-blue-500 selection:text-white pb-32">
@@ -346,29 +395,158 @@
           </div>
         </div>
 
-        <!-- Klasör Ağacı İçi Hızlı Filtreleme -->
-        <div class="relative">
-          <input 
-            type="text" 
-            id="treeSearchInput"
-            placeholder="Klasör veya alt grup filtrele..."
-            oninput="handleTreeFilter(this.value)"
-            class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          >
-          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-          </svg>
+        <!-- Sol Panel Sekmeleri: Klasörler & Favoriler -->
+        <div role="tablist" aria-label="Sol Panel Sekmeleri" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/60">
+          <button
+            type="button"
+            role="tab"
+            id="sidebarTabFolders"
+            aria-selected="true"
+            aria-controls="sidebarFoldersPanel"
+            onclick="setSidebarTab('folders')"
+            class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition">
+            <span>📂</span>
+            <span>Klasörler</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="sidebarTabFavorites"
+            aria-selected="false"
+            aria-controls="sidebarFavoritesPanel"
+            onclick="setSidebarTab('favorites')"
+            class="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+            <span>⭐</span>
+            <span>Favoriler</span>
+            <span id="sidebarFavoritesCount" class="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400 font-bold">0</span>
+          </button>
         </div>
 
-        <!-- Hiyerarşik Ağaç Listesi -->
-        <div id="folderTreeContainer" class="space-y-0.5 max-h-[60vh] overflow-y-auto custom-scrollbar pr-1 select-none">
-          <!-- JS ile Windows Gezgini TreeView olarak doldurulur -->
+        <!-- SEKME 1: KLASÖRLER PANELİ -->
+        <div id="sidebarFoldersPanel" role="tabpanel" aria-labelledby="sidebarTabFolders" class="space-y-3">
+          <!-- Klasör Ağacı İçi Hızlı Filtreleme -->
+          <div class="relative">
+            <input 
+              type="text" 
+              id="treeSearchInput"
+              placeholder="Klasör veya alt grup filtrele..."
+              oninput="handleTreeFilter(this.value)"
+              class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+          </div>
+
+          <!-- Seçili Klasör Alt Sıralama Çubuğu (Varsayılan / A-Z / Z-A) -->
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span id="folderSortScopeLabel" class="text-[10px] font-semibold tracking-wide text-slate-400 truncate min-w-0" title="Seçili klasörün sıralama modu">Sıra (Ana Klasörler):</span>
+            <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shrink-0">
+              <button
+                type="button"
+                id="folderSortBtn-default"
+                onclick="setFolderSortOrder('default')"
+                aria-pressed="true"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition"
+                title="Seçili klasörü özel/varsayılan sıraya al">
+                Sıra
+              </button>
+              <button
+                type="button"
+                id="folderSortBtn-asc"
+                onclick="setFolderSortOrder('asc')"
+                aria-pressed="false"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                title="Seçili klasörü A-Z sırala">
+                A-Z
+              </button>
+              <button
+                type="button"
+                id="folderSortBtn-desc"
+                onclick="setFolderSortOrder('desc')"
+                aria-pressed="false"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                title="Seçili klasörü Z-A sırala">
+                Z-A
+              </button>
+            </div>
+          </div>
+
+          <!-- Hiyerarşik Ağaç Listesi -->
+          <div id="folderTreeContainer" class="space-y-0.5 max-h-[56vh] overflow-y-auto custom-scrollbar pr-1 select-none">
+            <!-- JS ile Windows Gezgini TreeView olarak doldurulur -->
+          </div>
+
+          <!-- Alt Bilgi İpucu -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-1 text-[10px] text-slate-400">
+            <div class="flex items-center justify-between">
+              <span>💡 Satırda: <strong class="text-slate-600 dark:text-slate-300">+ 😊 ✏️ 🗑️</strong></span>
+              <button onclick="openGroupModal()" class="text-blue-500 hover:underline font-semibold">Tümünü Yönet</button>
+            </div>
+            <div>↕️ <strong class="text-slate-600 dark:text-slate-300">⋮⋮</strong> tutamacıyla klasörleri & kartları sürükleyip sıralayın (tüm cihazlarda eşitlenir).</div>
+          </div>
         </div>
 
-        <!-- Alt Bilgi İpucu -->
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-          <span>💡 Satır üzerine gelince: <strong class="text-slate-600 dark:text-slate-300">+ 😊 ✏️ 🗑️</strong></span>
-          <button onclick="openGroupModal()" class="text-blue-500 hover:underline font-semibold">Tümünü Yönet</button>
+        <!-- SEKME 2: FAVORİ UYGULAMALAR PANELİ -->
+        <div id="sidebarFavoritesPanel" role="tabpanel" aria-labelledby="sidebarTabFavorites" class="hidden space-y-3">
+          <!-- Favoriler İçi Hızlı Filtreleme -->
+          <div class="relative">
+            <input 
+              type="text" 
+              id="favoritesSearchInput"
+              placeholder="Favori uygulama filtrele..."
+              oninput="handleFavoritesFilter(this.value)"
+              class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+            >
+            <svg class="w-3.5 h-3.5 text-amber-500 absolute left-2.5 top-2.5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+          </div>
+
+          <!-- Favori Sıralama Çubuğu -->
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Favori Sırası:</span>
+            <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60">
+              <button
+                type="button"
+                id="favSortBtn-default"
+                onclick="setAppSortOrder('default', 'favorites')"
+                aria-pressed="true"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-sm transition"
+                title="Favorileri özel/varsayılan sıraya al">
+                Sıra
+              </button>
+              <button
+                type="button"
+                id="favSortBtn-asc"
+                onclick="setAppSortOrder('asc', 'favorites')"
+                aria-pressed="false"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                title="Favorileri A-Z sırala">
+                A-Z
+              </button>
+              <button
+                type="button"
+                id="favSortBtn-desc"
+                onclick="setAppSortOrder('desc', 'favorites')"
+                aria-pressed="false"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                title="Favorileri Z-A sırala">
+                Z-A
+              </button>
+            </div>
+          </div>
+
+          <!-- Favori Uygulamalar Listesi -->
+          <div id="favoritesListContainer" class="space-y-1 max-h-[56vh] overflow-y-auto custom-scrollbar pr-1 select-none">
+            <!-- JS ile doldurulur -->
+          </div>
+
+          <!-- Favoriler Alt Bilgi -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+            <span>⭐ Karttaki yıldız ile favori ekle</span>
+            <button type="button" onclick="setSidebarTab('folders')" class="text-blue-500 hover:underline font-semibold">Klasörlere Dön</button>
+          </div>
         </div>
       </aside>
 
@@ -384,8 +562,39 @@
           </div>
 
           <!-- Seçili Klasör Hızlı Kontrolleri -->
-          <div class="flex items-center gap-2 shrink-0">
-            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer select-none bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60" title="Seçili klasörün altındaki tüm alt klasörlerin uygulamalarını da birlikte listeler">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <!-- Klasör / Alt Klasör İçi Uygulama Sıralama (A-Z / Z-A) -->
+            <div class="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60" title="Bu klasördeki uygulamaları sırala">
+              <button
+                type="button"
+                id="appSortBtn-default"
+                onclick="setAppSortOrder('default')"
+                aria-pressed="true"
+                class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition"
+                title="Uygulamaları varsayılan sıraya al">
+                Sıra
+              </button>
+              <button
+                type="button"
+                id="appSortBtn-asc"
+                onclick="setAppSortOrder('asc')"
+                aria-pressed="false"
+                class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                title="Uygulamaları A-Z sırala">
+                A-Z
+              </button>
+              <button
+                type="button"
+                id="appSortBtn-desc"
+                onclick="setAppSortOrder('desc')"
+                aria-pressed="false"
+                class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                title="Uygulamaları Z-A sırala">
+                Z-A
+              </button>
+            </div>
+
+            <label id="includeSubfoldersWrap" class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer select-none bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60" title="Seçili klasörün altındaki tüm alt klasörlerin uygulamalarını da birlikte listeler">
               <input type="checkbox" id="includeSubfoldersCheckbox" checked onchange="toggleIncludeSubfolders(this.checked)" class="rounded text-blue-600 focus:ring-blue-500">
               <span>Alt Klasörleri Dahil Et</span>
             </label>
@@ -1679,9 +1888,30 @@
     let currentCategory = "all";
     let searchQuery = "";
     let treeFilterQuery = "";
+    let favoritesFilterQuery = "";
+    let activeSidebarTab = "folders"; // 'folders' | 'favorites'
+    let folderSortOrder = safeGetStorage('hub_folder_sort', 'default'); // geriye dönük uyumluluk
+    let appSortOrder = safeGetStorage('hub_app_sort', 'default'); // geriye dönük uyumluluk
+    let folderSortOrders = {}; // { [parentScopeKey: 'all' | catKey]: 'default' | 'asc' | 'desc' }
+    let appSortOrders = {}; // { [scopeKey: 'all' | 'favorites' | catKey]: 'default' | 'asc' | 'desc' }
     let includeSubfolderApps = true;
     let expandedFolders = new Set(["engineering", "system", "finance", "family"]);
     let toastTimeout = null;
+
+    // Cihazlar Arası (PC / Cep / Tablet) Çakışmasız Eşitleme Durumu
+    function getOrCreateSyncClientId() {
+      let cid = safeGetStorage('hub_sync_client_id');
+      if (!cid) {
+        cid = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        safeSetStorage('hub_sync_client_id', cid);
+      }
+      return cid;
+    }
+    const SYNC_CLIENT_ID = getOrCreateSyncClientId();
+    let lastAppliedSyncRevision = safeGetStorage('hub_last_sync_rev', '');
+    let hasReceivedInitialCloudSync = false;
+    let pendingCloudPush = false;
+    let suppressNextClickUntil = 0;
 
     // Yönetici Düzenleme Kilidi Durumu
     let adminPasswordHash = safeGetStorage('hub_admin_pwd_hash', '');
@@ -1700,10 +1930,23 @@
     let autoSyncEnabled = safeGetStorage('hub_auto_sync') !== 'false';
     let unsubscribeSnapshot = null;
 
-    // Mevcut localStorage ve Firebase verilerini yeni parentId + icon yapısına bozulmadan uyarlar
+    // Firebase RTDB dizi/obje dönüşümlerini güvenle diziye çevirir
+    function toSafeArray(val) {
+      if (Array.isArray(val)) return val.filter(item => item !== null && item !== undefined);
+      if (val && typeof val === 'object') {
+        return Object.keys(val)
+          .sort((a, b) => Number(a) - Number(b))
+          .map(k => val[k])
+          .filter(item => item !== null && item !== undefined);
+      }
+      return [];
+    }
+
+    // Mevcut localStorage ve Firebase verilerini yeni parentId + icon + order yapısına bozulmadan uyarlar
     function normalizeCategories(rawCats) {
-      if (!Array.isArray(rawCats) || rawCats.length === 0) {
-        return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      const arr = toSafeArray(rawCats);
+      if (arr.length === 0) {
+        return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)).map((c, idx) => ({ ...c, order: idx }));
       }
       const defaultIconMap = {
         all: "🏠",
@@ -1712,16 +1955,17 @@
         finance: "💰",
         family: "🎓"
       };
-      const normalized = rawCats.map(c => ({
+      const normalized = arr.map((c, idx) => ({
         key: c.key,
         label: c.label || "İsimsiz Klasör",
         icon: c.icon || defaultIconMap[c.key] || "📁",
         parentId: (c.key === 'all' || !c.parentId || c.parentId === 'all') ? null : c.parentId,
-        isPermanent: c.key === 'all' ? true : !!c.isPermanent
+        isPermanent: c.key === 'all' ? true : !!c.isPermanent,
+        order: typeof c.order === 'number' && !Number.isNaN(c.order) ? c.order : idx
       }));
 
       if (!normalized.some(c => c.key === 'all')) {
-        normalized.unshift({ key: "all", label: "Tümü", icon: "🏠", parentId: null, isPermanent: true });
+        normalized.unshift({ key: "all", label: "Tümü", icon: "🏠", parentId: null, isPermanent: true, order: -1 });
       }
 
       const validKeys = new Set(normalized.map(c => c.key));
@@ -1731,12 +1975,24 @@
         }
       });
 
-      return normalized;
+      const allItem = normalized.find(c => c.key === 'all');
+      const others = normalized
+        .filter(c => c.key !== 'all')
+        .sort((a, b) => a.order - b.order)
+        .map((c, idx) => ({ ...c, order: idx + 1 }));
+
+      return [{ ...allItem, order: 0 }, ...others];
     }
 
     function normalizeApplications(rawApps) {
-      if (!Array.isArray(rawApps)) {
-        return JSON.parse(JSON.stringify(DEFAULT_APPLICATIONS));
+      const arr = toSafeArray(rawApps);
+      if (!rawApps || (!Array.isArray(rawApps) && typeof rawApps !== 'object')) {
+        return JSON.parse(JSON.stringify(DEFAULT_APPLICATIONS)).map((app, idx) => ({
+          ...app,
+          isFavorite: !!app.isFavorite,
+          order: idx,
+          favoriteOrder: idx
+        }));
       }
       const fallbackEmojiByType = {
         engineering: "🔧",
@@ -1746,15 +2002,40 @@
         storage: "💾",
         media: "🎬"
       };
-      return rawApps.map(app => ({
-        ...app,
-        iconEmoji: app.iconEmoji || fallbackEmojiByType[app.iconType] || "🚀"
-      }));
+      return arr
+        .map((app, idx) => ({
+          ...app,
+          iconEmoji: app.iconEmoji || fallbackEmojiByType[app.iconType] || "🚀",
+          isFavorite: !!app.isFavorite,
+          order: typeof app.order === 'number' && !Number.isNaN(app.order) ? app.order : idx,
+          favoriteOrder: typeof app.favoriteOrder === 'number' && !Number.isNaN(app.favoriteOrder) ? app.favoriteOrder : idx
+        }))
+        .sort((a, b) => a.order - b.order)
+        .map((app, idx) => ({ ...app, order: idx }));
+    }
+
+    function reindexOrderFields() {
+      const allItem = categories.find(c => c.key === 'all');
+      const others = categories.filter(c => c.key !== 'all');
+      if (allItem) {
+        allItem.order = 0;
+        others.forEach((c, idx) => { c.order = idx + 1; });
+        categories = [allItem, ...others];
+      } else {
+        categories.forEach((c, idx) => { c.order = idx; });
+      }
+      applications.forEach((app, idx) => {
+        app.order = idx;
+        if (typeof app.favoriteOrder !== 'number' || Number.isNaN(app.favoriteOrder)) {
+          app.favoriteOrder = idx;
+        }
+      });
     }
 
     function initData() {
       const savedCats = safeGetStorage('hub_categories_v2');
       const savedApps = safeGetStorage('hub_applications_v2');
+      const savedExpanded = safeGetStorage('hub_expanded_folders');
 
       if (savedCats) {
         try {
@@ -1776,23 +2057,84 @@
         applications = normalizeApplications(DEFAULT_APPLICATIONS);
       }
 
-      categories.forEach(c => {
-        if (c.key !== 'all') expandedFolders.add(c.key);
-      });
+      if (savedExpanded) {
+        try {
+          const parsedExp = JSON.parse(savedExpanded);
+          if (Array.isArray(parsedExp)) {
+            expandedFolders = new Set(parsedExp);
+          }
+        } catch (e) {
+          categories.forEach(c => { if (c.key !== 'all') expandedFolders.add(c.key); });
+        }
+      } else {
+        categories.forEach(c => {
+          if (c.key !== 'all') expandedFolders.add(c.key);
+        });
+      }
+
+      const savedFolderSortMap = safeGetStorage('hub_folder_sort_map');
+      if (savedFolderSortMap) {
+        try {
+          folderSortOrders = normalizeSortOrderMap(JSON.parse(savedFolderSortMap));
+        } catch (e) {
+          folderSortOrders = {};
+        }
+      } else if (['asc', 'desc'].includes(folderSortOrder)) {
+        folderSortOrders = { all: folderSortOrder };
+      } else {
+        folderSortOrders = {};
+      }
+
+      const savedAppSortMap = safeGetStorage('hub_app_sort_map');
+      if (savedAppSortMap) {
+        try {
+          appSortOrders = normalizeSortOrderMap(JSON.parse(savedAppSortMap));
+        } catch (e) {
+          appSortOrders = {};
+        }
+      } else if (['asc', 'desc'].includes(appSortOrder)) {
+        appSortOrders = { all: appSortOrder };
+      } else {
+        appSortOrders = {};
+      }
 
       saveLocalDataOnly();
     }
 
+    function normalizeSortOrderMap(rawMap) {
+      const cleaned = {};
+      if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return cleaned;
+      Object.keys(rawMap).forEach(k => {
+        const val = rawMap[k];
+        if (val === 'asc' || val === 'desc' || val === 'default') {
+          if (val !== 'default') cleaned[k] = val;
+        }
+      });
+      return cleaned;
+    }
+
     function saveLocalDataOnly() {
+      reindexOrderFields();
+      folderSortOrder = getFolderSortOrderForParent(getActiveFolderSortScope());
+      appSortOrder = getAppSortOrderForScope(getActiveAppSortScope());
       safeSetStorage('hub_categories_v2', JSON.stringify(categories));
       safeSetStorage('hub_applications_v2', JSON.stringify(applications));
+      safeSetStorage('hub_folder_sort_map', JSON.stringify(folderSortOrders));
+      safeSetStorage('hub_app_sort_map', JSON.stringify(appSortOrders));
+      safeSetStorage('hub_folder_sort', folderSortOrder);
+      safeSetStorage('hub_app_sort', appSortOrder);
+      safeSetStorage('hub_expanded_folders', JSON.stringify(Array.from(expandedFolders)));
       updateStats();
     }
 
     function saveData() {
       saveLocalDataOnly();
-      if (autoSyncEnabled && activeDbType !== 'none' && !isSyncing) {
-        pushDataToCloud(false);
+      if (autoSyncEnabled && activeDbType !== 'none') {
+        if (isSyncing) {
+          pendingCloudPush = true;
+        } else {
+          pushDataToCloud(false);
+        }
       }
     }
 
@@ -2331,12 +2673,35 @@
 
     function handleIncomingCloudData(cloudData) {
       if (!cloudData || isSyncing) return;
+
+      const cloudRev = typeof cloudData.syncRevision === 'string' ? cloudData.syncRevision : '';
       const localUpdatedAt = parseInt(safeGetStorage('hub_last_sync_time', '0'), 10);
-      if (cloudData.updatedAt && cloudData.updatedAt > localUpdatedAt) {
+      const isSameRevision = !!(cloudRev && lastAppliedSyncRevision && cloudRev === lastAppliedSyncRevision);
+
+      if (isSameRevision) {
+        hasReceivedInitialCloudSync = true;
+        updateSyncStatus('connected', activeDbType === 'rtdb' ? 'RTDB: Bağlı' : 'Firestore: Bağlı');
+        return;
+      }
+
+      // Saat farkı (clock skew) olsa dahi farklı revizyon veya yeni cihaz ilk açılışında bulut durumunu uygula
+      const isDifferentDeviceUpdate = !!(cloudRev && cloudRev !== lastAppliedSyncRevision);
+      const isNewerTimestamp = !!(cloudData.updatedAt && cloudData.updatedAt > localUpdatedAt);
+      const shouldApply = !hasReceivedInitialCloudSync || isDifferentDeviceUpdate || isNewerTimestamp;
+
+      hasReceivedInitialCloudSync = true;
+
+      if (shouldApply) {
         const applied = applyCloudData(cloudData);
         if (applied) {
-          safeSetStorage('hub_last_sync_time', cloudData.updatedAt.toString());
-          updateLastSyncTimeDisplay(cloudData.updatedAt);
+          if (cloudData.updatedAt) {
+            safeSetStorage('hub_last_sync_time', cloudData.updatedAt.toString());
+            updateLastSyncTimeDisplay(cloudData.updatedAt);
+          }
+          if (cloudRev) {
+            lastAppliedSyncRevision = cloudRev;
+            safeSetStorage('hub_last_sync_rev', cloudRev);
+          }
           updateSyncStatus('connected', activeDbType === 'rtdb' ? 'RTDB: Bağlı' : 'Firestore: Bağlı');
           hideDiagnosticAlert();
         }
@@ -2351,16 +2716,30 @@
 
       try {
         isSyncing = true;
+        pendingCloudPush = false;
         updateSyncStatus('syncing', 'Yükleniyor...');
+        reindexOrderFields();
+
         const timestamp = Date.now();
+        const syncRevision = `${timestamp}_${SYNC_CLIENT_ID}_${Math.random().toString(36).slice(2, 7)}`;
         const payload = {
           categories: categories,
           applications: applications,
+          folderSortOrder: getFolderSortOrderForParent('all'),
+          appSortOrder: getAppSortOrderForScope('all'),
+          folderSortOrders: folderSortOrders,
+          appSortOrders: appSortOrders,
+          expandedFolders: Array.from(expandedFolders),
           adminPasswordHash: adminPasswordHash || "",
           updatedAt: timestamp,
+          syncRevision: syncRevision,
+          updatedBy: SYNC_CLIENT_ID,
           appId: appId,
-          version: "3.0"
+          version: "3.2"
         };
+
+        lastAppliedSyncRevision = syncRevision;
+        safeSetStorage('hub_last_sync_rev', syncRevision);
 
         if (activeDbType === 'rtdb') {
           const dbRef = rtdbRef(rtdbInstance, 'workspace_hub_data');
@@ -2376,7 +2755,7 @@
         hideDiagnosticAlert();
 
         if (notify) {
-          showToast("Buluta Yüklendi", `Tüm hiyerarşik klasörler ve kartlar ${activeDbType === 'rtdb' ? 'Realtime Database' : 'Firestore'}'a kaydedildi.`);
+          showToast("Buluta Yüklendi", `Klasörler, sıralama ve favoriler ${activeDbType === 'rtdb' ? 'Realtime Database' : 'Firestore'} ile tüm cihazlara kaydedildi.`);
         }
       } catch (err) {
         console.error("Bulut yazma hatası:", err);
@@ -2386,6 +2765,10 @@
         if (notify) showToast("Yükleme Başarısız", diag);
       } finally {
         isSyncing = false;
+        if (pendingCloudPush && autoSyncEnabled && activeDbType !== 'none') {
+          pendingCloudPush = false;
+          pushDataToCloud(false);
+        }
       }
     }
 
@@ -2415,10 +2798,14 @@
           if (applied) {
             const time = cloudData.updatedAt || Date.now();
             safeSetStorage('hub_last_sync_time', time.toString());
+            if (typeof cloudData.syncRevision === 'string' && cloudData.syncRevision) {
+              lastAppliedSyncRevision = cloudData.syncRevision;
+              safeSetStorage('hub_last_sync_rev', cloudData.syncRevision);
+            }
             updateLastSyncTimeDisplay(time);
             updateSyncStatus('connected', activeDbType === 'rtdb' ? 'RTDB: Bağlı' : 'Firestore: Bağlı');
             hideDiagnosticAlert();
-            if (notify) showToast("Buluttan Alındı", `Veriler ${activeDbType === 'rtdb' ? 'Realtime Database' : 'Firestore'}'dan güncellendi.`);
+            if (notify) showToast("Buluttan Alındı", `Veriler ve sıralamalar ${activeDbType === 'rtdb' ? 'Realtime Database' : 'Firestore'}'dan eşitlendi.`);
           }
         } else {
           updateSyncStatus('connected', activeDbType === 'rtdb' ? 'RTDB: Bağlı' : 'Firestore: Bağlı');
@@ -2439,17 +2826,45 @@
       if (!cloudData || typeof cloudData !== 'object') return false;
       let changed = false;
 
-      if (Array.isArray(cloudData.categories) && cloudData.categories.length > 0) {
-        const validCats = cloudData.categories.filter(c => c && typeof c.key === 'string' && typeof c.label === 'string');
+      const rawCats = toSafeArray(cloudData.categories);
+      if (rawCats.length > 0) {
+        const validCats = rawCats.filter(c => c && typeof c.key === 'string' && typeof c.label === 'string');
         if (validCats.length > 0) {
           categories = normalizeCategories(validCats);
           changed = true;
         }
       }
 
-      if (Array.isArray(cloudData.applications)) {
-        const validApps = cloudData.applications.filter(a => a && typeof a.id === 'string' && typeof a.title === 'string');
+      if (cloudData.applications !== undefined && cloudData.applications !== null) {
+        const rawApps = toSafeArray(cloudData.applications);
+        const validApps = rawApps.filter(a => a && typeof a.id === 'string' && typeof a.title === 'string');
         applications = normalizeApplications(validApps);
+        changed = true;
+      }
+
+      if (cloudData.folderSortOrders !== undefined && cloudData.folderSortOrders !== null && typeof cloudData.folderSortOrders === 'object') {
+        folderSortOrders = normalizeSortOrderMap(cloudData.folderSortOrders);
+        folderSortOrder = getFolderSortOrderForParent(getActiveFolderSortScope());
+        changed = true;
+      } else if (typeof cloudData.folderSortOrder === 'string' && ['default', 'asc', 'desc'].includes(cloudData.folderSortOrder)) {
+        folderSortOrders = cloudData.folderSortOrder === 'default' ? {} : { all: cloudData.folderSortOrder };
+        folderSortOrder = cloudData.folderSortOrder;
+        changed = true;
+      }
+
+      if (cloudData.appSortOrders !== undefined && cloudData.appSortOrders !== null && typeof cloudData.appSortOrders === 'object') {
+        appSortOrders = normalizeSortOrderMap(cloudData.appSortOrders);
+        appSortOrder = getAppSortOrderForScope(getActiveAppSortScope());
+        changed = true;
+      } else if (typeof cloudData.appSortOrder === 'string' && ['default', 'asc', 'desc'].includes(cloudData.appSortOrder)) {
+        appSortOrders = cloudData.appSortOrder === 'default' ? {} : { all: cloudData.appSortOrder };
+        appSortOrder = cloudData.appSortOrder;
+        changed = true;
+      }
+
+      const rawExpanded = toSafeArray(cloudData.expandedFolders);
+      if (rawExpanded.length > 0) {
+        expandedFolders = new Set(rawExpanded.filter(k => typeof k === 'string'));
         changed = true;
       }
 
@@ -2461,6 +2876,9 @@
       }
 
       if (changed) {
+        if (currentCategory !== 'all' && !categories.some(c => c.key === currentCategory)) {
+          currentCategory = 'all';
+        }
         saveLocalDataOnly();
         renderAllExplorerViews();
         return true;
@@ -2577,8 +2995,294 @@
     /* =========================================================================
        6. WINDOWS GEZGİNİ KLASÖR AĞACI, BREADCRUMB VE ALT KLASÖR RENDER MOTORU
        ========================================================================= */
-    function renderAllExplorerViews() {
+    function compareTurkishText(a, b, order = 'asc') {
+      const result = String(a || '').localeCompare(String(b || ''), 'tr', { sensitivity: 'base', numeric: true });
+      return order === 'desc' ? -result : result;
+    }
+
+    function getActiveFolderSortScope() {
+      return (!currentCategory || currentCategory === 'all') ? 'all' : currentCategory;
+    }
+
+    function getFolderSortOrderForParent(parentId) {
+      const scopeKey = (!parentId || parentId === 'all') ? 'all' : parentId;
+      const order = folderSortOrders[scopeKey];
+      return (order === 'asc' || order === 'desc') ? order : 'default';
+    }
+
+    function getActiveAppSortScope() {
+      return activeSidebarTab === 'favorites' ? 'favorites' : ((!currentCategory || currentCategory === 'all') ? 'all' : currentCategory);
+    }
+
+    function getAppSortOrderForScope(scopeKey) {
+      const key = scopeKey || 'all';
+      const order = appSortOrders[key];
+      return (order === 'asc' || order === 'desc') ? order : 'default';
+    }
+
+    function sortCategoryList(list, order = 'default') {
+      if (order === 'asc' || order === 'desc') {
+        return [...list].sort((a, b) => compareTurkishText(a.label, b.label, order));
+      }
+      return list;
+    }
+
+    function sortApplicationList(list, order = 'default', isFavoritesScope = false) {
+      if (order === 'asc' || order === 'desc') {
+        return [...list].sort((a, b) => compareTurkishText(a.title, b.title, order));
+      }
+      if (isFavoritesScope) {
+        return [...list].sort((a, b) => (a.favoriteOrder ?? a.order ?? 0) - (b.favoriteOrder ?? b.order ?? 0));
+      }
+      return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    }
+
+    function updateSortButtonsUI() {
+      const folderScope = getActiveFolderSortScope();
+      const activeFolderOrder = getFolderSortOrderForParent(folderScope);
+      const appScope = getActiveAppSortScope();
+      const activeAppOrder = getAppSortOrderForScope(appScope);
+      const favOrder = getAppSortOrderForScope('favorites');
+
+      folderSortOrder = activeFolderOrder;
+      appSortOrder = activeAppOrder;
+
+      const scopeLabelEl = document.getElementById('folderSortScopeLabel');
+      const selectedFolderObj = folderScope === 'all' ? null : categories.find(c => c.key === folderScope);
+      const scopeDisplayName = selectedFolderObj ? selectedFolderObj.label : 'Ana Klasörler';
+      if (scopeLabelEl) {
+        scopeLabelEl.innerText = `Sıra (${scopeDisplayName}):`;
+        scopeLabelEl.title = selectedFolderObj
+          ? `Yalnızca "${selectedFolderObj.label}" içindeki alt klasörleri sıralar`
+          : 'Yalnızca Ana Dizin altındaki kök klasörleri sıralar';
+      }
+
+      ['default', 'asc', 'desc'].forEach(mode => {
+        const fBtn = document.getElementById(`folderSortBtn-${mode}`);
+        if (fBtn) {
+          const active = activeFolderOrder === mode;
+          fBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          const modeDesc = mode === 'asc' ? 'A-Z sırala' : (mode === 'desc' ? 'Z-A sırala' : 'özel/varsayılan sıraya al');
+          fBtn.title = `${scopeDisplayName}: ${modeDesc}`;
+          fBtn.className = active
+            ? 'px-2 py-1 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition'
+            : 'px-2 py-1 rounded-md text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        }
+
+        const aBtn = document.getElementById(`appSortBtn-${mode}`);
+        if (aBtn) {
+          const active = activeAppOrder === mode;
+          aBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          aBtn.className = active
+            ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition'
+            : 'px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        }
+
+        const favBtn = document.getElementById(`favSortBtn-${mode}`);
+        if (favBtn) {
+          const active = favOrder === mode;
+          favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          favBtn.className = active
+            ? 'px-2 py-1 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-amber-600 dark:text-amber-400 shadow-sm transition'
+            : 'px-2 py-1 rounded-md text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        }
+      });
+    }
+
+    function setFolderSortOrder(order) {
+      if (!['default', 'asc', 'desc'].includes(order)) return;
+      const scopeKey = getActiveFolderSortScope();
+      if (order === 'default') {
+        delete folderSortOrders[scopeKey];
+      } else {
+        folderSortOrders[scopeKey] = order;
+      }
+      folderSortOrder = order;
+
+      if (scopeKey !== 'all') {
+        expandedFolders.add(scopeKey);
+      }
+
+      saveData();
+      updateSortButtonsUI();
       renderFolderTree();
+
+      if (scopeKey !== 'all' && order !== 'default') {
+        const directSubs = getDirectChildCategories(scopeKey);
+        const catObj = categories.find(c => c.key === scopeKey);
+        if (directSubs.length === 0 && catObj) {
+          showToast(
+            'Alt Klasör Bulunmuyor',
+            `"${catObj.label}" içinde alt klasör yok (tercih kaydedildi). Bu klasördeki uygulama kartlarını sıralamak için sağ üstteki A-Z / Z-A butonlarını kullanabilirsiniz.`
+          );
+        }
+      }
+    }
+
+    function setAppSortOrder(order, explicitScope = null) {
+      if (!['default', 'asc', 'desc'].includes(order)) return;
+      const scopeKey = explicitScope || getActiveAppSortScope();
+      if (order === 'default') {
+        delete appSortOrders[scopeKey];
+      } else {
+        appSortOrders[scopeKey] = order;
+      }
+      appSortOrder = getAppSortOrderForScope(getActiveAppSortScope());
+      saveData();
+      updateSortButtonsUI();
+      renderFavoritesSidebar();
+      renderAppCards();
+    }
+
+    function updateSidebarTabsUI() {
+      const foldersTab = document.getElementById('sidebarTabFolders');
+      const favsTab = document.getElementById('sidebarTabFavorites');
+      const foldersPanel = document.getElementById('sidebarFoldersPanel');
+      const favsPanel = document.getElementById('sidebarFavoritesPanel');
+      const favCountEl = document.getElementById('sidebarFavoritesCount');
+
+      const favCount = applications.filter(a => a.isFavorite).length;
+      if (favCountEl) favCountEl.innerText = favCount;
+
+      const isFav = activeSidebarTab === 'favorites';
+      if (foldersTab && favsTab && foldersPanel && favsPanel) {
+        foldersTab.setAttribute('aria-selected', isFav ? 'false' : 'true');
+        favsTab.setAttribute('aria-selected', isFav ? 'true' : 'false');
+
+        foldersTab.className = !isFav
+          ? 'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition'
+          : 'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+
+        favsTab.className = isFav
+          ? 'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm transition'
+          : 'flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+
+        foldersPanel.classList.toggle('hidden', isFav);
+        favsPanel.classList.toggle('hidden', !isFav);
+      }
+    }
+
+    function setSidebarTab(tab) {
+      activeSidebarTab = tab === 'favorites' ? 'favorites' : 'folders';
+      renderAllExplorerViews();
+    }
+
+    function handleFavoritesFilter(val) {
+      favoritesFilterQuery = val.trim().toLowerCase();
+      renderFavoritesSidebar();
+    }
+
+    function toggleFavoriteApp(appId, event) {
+      if (event) event.stopPropagation();
+      const app = applications.find(a => a.id === appId);
+      if (!app) return;
+      app.isFavorite = !app.isFavorite;
+      saveData();
+      renderAllExplorerViews();
+      showToast(
+        app.isFavorite ? 'Favorilere Eklendi' : 'Favorilerden Çıkarıldı',
+        app.isFavorite
+          ? `"${app.title}" sol paneldeki Favoriler sekmesine eklendi.`
+          : `"${app.title}" favorilerinizden çıkarıldı.`
+      );
+    }
+
+    function goToAppFolder(catKey, event) {
+      if (event) event.stopPropagation();
+      setCategory(catKey || 'all');
+    }
+
+    function renderFavoritesSidebar() {
+      const container = document.getElementById('favoritesListContainer');
+      const favCountEl = document.getElementById('sidebarFavoritesCount');
+      const allFavs = applications.filter(a => a.isFavorite);
+      if (favCountEl) favCountEl.innerText = allFavs.length;
+      if (!container) return;
+
+      const filteredFavs = sortApplicationList(
+        allFavs.filter(app => {
+          if (!favoritesFilterQuery) return true;
+          const catPath = getCategoryFullPathText(app.categoryKey).toLowerCase();
+          return app.title.toLowerCase().includes(favoritesFilterQuery) ||
+                 (app.description || '').toLowerCase().includes(favoritesFilterQuery) ||
+                 catPath.includes(favoritesFilterQuery);
+        }),
+        getAppSortOrderForScope('favorites'),
+        true
+      );
+
+      if (allFavs.length === 0) {
+        container.innerHTML = `
+          <div class="py-8 px-3 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700/70 space-y-2">
+            <div class="text-2xl">⭐</div>
+            <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Henüz favori uygulama yok</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Sağdaki herhangi bir uygulama kartının sağ üstündeki yıldız simgesine tıklayarak buraya ekleyebilirsiniz.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (filteredFavs.length === 0) {
+        container.innerHTML = `
+          <div class="py-6 px-3 text-center text-xs text-slate-400">
+            Aramanızla eşleşen favori uygulama bulunamadı.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredFavs.map(app => {
+        const catPath = getCategoryFullPathText(app.categoryKey);
+        return `
+          <div
+            data-dnd-type="favorite"
+            data-dnd-id="${app.id}"
+            data-dnd-label="${escapeHtml(app.iconEmoji || '⭐')} ${escapeHtml(app.title)}"
+            onclick="if(Date.now() < suppressNextClickUntil) return; handleLaunchApp('${app.id}')"
+            class="group/favitem flex items-center justify-between gap-1.5 px-2 py-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 hover:bg-amber-50/80 dark:hover:bg-amber-950/30 border border-slate-200/70 dark:border-slate-800 hover:border-amber-300/70 dark:hover:border-amber-700/60 cursor-pointer transition"
+            title="Aç veya sürükleyip sırala: ${escapeHtml(app.title)}">
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+              <span
+                class="dnd-handle px-0.5 py-1 text-slate-300 dark:text-slate-600 hover:text-amber-500 dark:hover:text-amber-400 text-[11px] leading-none shrink-0"
+                title="Sürükleyerek favori sırasını değiştir"
+                aria-label="Sıralamak için sürükle">⋮⋮</span>
+              <span class="text-base shrink-0">${escapeHtml(app.iconEmoji || '🚀')}</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate group-hover/favitem:text-amber-600 dark:group-hover/favitem:text-amber-400 transition">
+                  ${escapeHtml(app.title)}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${escapeHtml(catPath)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onclick="goToAppFolder('${app.categoryKey}', event)"
+                class="opacity-0 group-hover/favitem:opacity-100 w-6 h-6 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-950 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 flex items-center justify-center text-xs transition"
+                title="Klasörüne Git">
+                📂
+              </button>
+              <button
+                type="button"
+                onclick="toggleFavoriteApp('${app.id}', event)"
+                class="w-6 h-6 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-950/70 text-amber-500 flex items-center justify-center transition"
+                title="Favorilerden Çıkar"
+                aria-label="Favorilerden Çıkar">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAllExplorerViews() {
+      updateSidebarTabsUI();
+      updateSortButtonsUI();
+      renderFolderTree();
+      renderFavoritesSidebar();
       renderBreadcrumbBar();
       renderCategoryPills();
       renderAppCards();
@@ -2602,6 +3306,7 @@
       } else {
         expandedFolders.add(catKey);
       }
+      safeSetStorage('hub_expanded_folders', JSON.stringify(Array.from(expandedFolders)));
       renderFolderTree();
     }
 
@@ -2609,11 +3314,13 @@
       categories.forEach(c => {
         if (c.key !== 'all') expandedFolders.add(c.key);
       });
+      safeSetStorage('hub_expanded_folders', JSON.stringify(Array.from(expandedFolders)));
       renderFolderTree();
     }
 
     function collapseAllFolders() {
       expandedFolders.clear();
+      safeSetStorage('hub_expanded_folders', JSON.stringify(Array.from(expandedFolders)));
       renderFolderTree();
     }
 
@@ -2628,10 +3335,15 @@
 
       const allCat = categories.find(c => c.key === 'all') || { key: 'all', label: 'Tümü', icon: '🏠' };
       const isAllActive = currentCategory === 'all';
+      const rootSortMode = getFolderSortOrderForParent(null);
+      const rootSortBadge = rootSortMode !== 'default'
+        ? `<span class="text-[9px] px-1 py-0.5 rounded font-bold ${isAllActive ? 'bg-white/25 text-white' : 'bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400'}" title="Ana klasörler ${rootSortMode === 'asc' ? 'A-Z' : 'Z-A'} sıralı">${rootSortMode === 'asc' ? 'A-Z' : 'Z-A'}</span>`
+        : '';
 
       let html = `
         <div 
-          onclick="setCategory('all')"
+          data-dnd-drop-root="true"
+          onclick="if(Date.now() < suppressNextClickUntil) return; setCategory('all')"
           class="group/treeitem flex items-center justify-between px-2.5 py-2 rounded-xl cursor-pointer transition ${
             isAllActive 
               ? 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-500/25' 
@@ -2642,6 +3354,7 @@
             <span class="text-xs truncate">${escapeHtml(allCat.label)} (Ana Dizin)</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            ${rootSortBadge}
             <button 
               type="button"
               onclick="event.stopPropagation(); requireAdminAuth(() => openQuickSubgroupModal(null))"
@@ -2661,7 +3374,9 @@
       `;
 
       function renderTreeBranch(parentId, depth, visited = new Set()) {
-        const children = categories.filter(c => c.key !== 'all' && (c.parentId || null) === parentId);
+        const rawChildren = categories.filter(c => c.key !== 'all' && (c.parentId || null) === parentId);
+        const branchSortOrder = getFolderSortOrderForParent(parentId);
+        const children = sortCategoryList(rawChildren, branchSortOrder);
         if (children.length === 0) return '';
 
         let branchHtml = `<div class="${depth > 0 ? 'pl-3.5 ml-2 tree-branch-guide space-y-0.5 mt-0.5' : 'space-y-0.5 mt-1'}">`;
@@ -2682,18 +3397,32 @@
           const isExpanded = treeFilterQuery ? true : expandedFolders.has(cat.key);
           const isActive = currentCategory === cat.key;
           const totalApps = getRecursiveAppCount(cat.key);
+          const ownSortMode = getFolderSortOrderForParent(cat.key);
+          const ownSortBadge = (hasSub && ownSortMode !== 'default')
+            ? `<span class="text-[9px] px-1 py-0.5 rounded font-bold group-hover/treeitem:hidden ${isActive ? 'bg-white/25 text-white' : 'bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400'}" title="Alt klasörler ${ownSortMode === 'asc' ? 'A-Z' : 'Z-A'} sıralı">${ownSortMode === 'asc' ? 'A-Z' : 'Z-A'}</span>`
+            : '';
 
           branchHtml += `
             <div>
               <div 
-                onclick="setCategory('${cat.key}')"
-                class="group/treeitem flex items-center justify-between px-2 py-1.5 rounded-xl cursor-pointer transition ${
+                data-dnd-type="folder"
+                data-dnd-id="${cat.key}"
+                data-dnd-parent="${cat.parentId || ''}"
+                data-dnd-label="${escapeHtml(cat.icon || '📁')} ${escapeHtml(cat.label)}"
+                onclick="if(Date.now() < suppressNextClickUntil) return; setCategory('${cat.key}')"
+                class="group/treeitem flex items-center justify-between px-1.5 py-1.5 rounded-xl cursor-pointer transition ${
                   isActive 
                     ? 'bg-blue-600 text-white font-semibold shadow-sm shadow-blue-500/20' 
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80'
                 }">
                 
-                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <div class="flex items-center gap-1 min-w-0 flex-1">
+                  <span
+                    class="dnd-handle px-0.5 py-0.5 text-[11px] leading-none shrink-0 ${
+                      isActive ? 'text-white/60 hover:text-white' : 'text-slate-300 dark:text-slate-600 hover:text-blue-500 dark:hover:text-blue-400'
+                    }"
+                    title="Sürükleyerek klasörü sırala veya başka klasör içine taşı"
+                    aria-label="Klasörü sürükle">⋮⋮</span>
                   ${hasSub ? `
                     <button 
                       type="button"
@@ -2752,6 +3481,7 @@
                     </button>
                   </div>
 
+                  ${ownSortBadge}
                   <span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
                     isActive 
                       ? 'bg-white/20 text-white' 
@@ -2777,8 +3507,34 @@
     function renderBreadcrumbBar() {
       const container = document.getElementById('explorerBreadcrumb');
       const folderIconBtn = document.getElementById('currentFolderIconBtn');
+      const includeSubWrap = document.getElementById('includeSubfoldersWrap');
       if (!container) return;
 
+      if (activeSidebarTab === 'favorites') {
+        const favCount = applications.filter(a => a.isFavorite).length;
+        container.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 font-bold border border-amber-200/80 dark:border-amber-800/60 flex items-center gap-1.5">
+              <span>⭐</span>
+              <span>Favori Uygulamalar (${favCount})</span>
+            </span>
+            <button
+              type="button"
+              onclick="setSidebarTab('folders')"
+              class="px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-semibold transition">
+              ← Klasörlere Dön
+            </button>
+          </div>
+        `;
+        if (folderIconBtn) {
+          folderIconBtn.classList.add('hidden');
+          folderIconBtn.classList.remove('flex');
+        }
+        if (includeSubWrap) includeSubWrap.classList.add('hidden');
+        return;
+      }
+
+      if (includeSubWrap) includeSubWrap.classList.remove('hidden');
       const chain = getCategoryBreadcrumbChain(currentCategory);
       container.innerHTML = chain.map((cat, idx) => {
         const isLast = idx === chain.length - 1;
@@ -2866,6 +3622,7 @@
     }
 
     function setCategory(catKey) {
+      activeSidebarTab = 'folders';
       currentCategory = catKey;
       const chain = getCategoryBreadcrumbChain(catKey);
       chain.forEach(c => {
@@ -2891,6 +3648,9 @@
 
     function resetFilters() {
       clearSearch();
+      favoritesFilterQuery = "";
+      const favInput = document.getElementById('favoritesSearchInput');
+      if (favInput) favInput.value = "";
       setCategory('all');
     }
 
@@ -2905,17 +3665,24 @@
           : (includeSubfolderApps ? getDescendantCategoryKeys(currentCategory) : [currentCategory])
       );
 
-      const filtered = applications.filter(app => {
-        const matchCategory = currentCategory === 'all' || allowedCategoryKeys.has(app.categoryKey);
+      const rawFiltered = applications.filter(app => {
+        const matchScope = activeSidebarTab === 'favorites'
+          ? !!app.isFavorite
+          : (currentCategory === 'all' || allowedCategoryKeys.has(app.categoryKey));
         const fullPath = getCategoryFullPathText(app.categoryKey).toLowerCase();
         const matchSearch = !searchQuery || 
           app.title.toLowerCase().includes(searchQuery) ||
           app.description.toLowerCase().includes(searchQuery) ||
           fullPath.includes(searchQuery);
-        return matchCategory && matchSearch;
+        return matchScope && matchSearch;
       });
 
-      badge.innerText = `${filtered.length} / ${applications.length} araç listeleniyor`;
+      const activeAppScopeOrder = getAppSortOrderForScope(getActiveAppSortScope());
+      const filtered = sortApplicationList(rawFiltered, activeAppScopeOrder, activeSidebarTab === 'favorites');
+
+      badge.innerText = activeSidebarTab === 'favorites'
+        ? `${filtered.length} favori / ${applications.length} toplam araç`
+        : `${filtered.length} / ${applications.length} araç listeleniyor`;
 
       if (filtered.length === 0) {
         container.innerHTML = "";
@@ -2930,21 +3697,47 @@
         const hasLink = !!(app.filePath && app.isLinked);
 
         return `
-          <div class="group/card relative rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/90 p-6 flex flex-col justify-between hover:shadow-xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 hover:border-slate-300 dark:hover:border-slate-700 transition duration-200 transform hover:-translate-y-1">
+          <div
+            data-dnd-type="app"
+            data-dnd-id="${app.id}"
+            data-dnd-label="${escapeHtml(app.iconEmoji || '🚀')} ${escapeHtml(app.title)}"
+            class="group/card relative rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/90 p-6 flex flex-col justify-between hover:shadow-xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 hover:border-slate-300 dark:hover:border-slate-700 transition duration-200 transform hover:-translate-y-1">
             
             <div>
               <div class="flex items-start justify-between gap-3 mb-4">
-                <button 
-                  type="button"
-                  onclick="requireAdminAuth(() => openEmojiPickerForAppCard('${app.id}'))"
-                  class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/10 to-indigo-500/10 text-blue-600 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/40 flex items-center justify-center shrink-0 group-hover/card:scale-105 transition text-2xl relative"
-                  title="Uygulama Simgesini Değiştirmek İçin Tıklayın">
-                  ${app.iconEmoji ? `<span>${escapeHtml(app.iconEmoji)}</span>` : getAppSvgIcon(app.iconType)}
-                </button>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="dnd-handle w-6 h-10 rounded-xl flex items-center justify-center text-slate-300 dark:text-slate-600 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-sm leading-none shrink-0 transition"
+                    title="Sürükleyerek kartın yerini değiştir veya sol klasöre taşı"
+                    aria-label="Uygulama kartını sürükle">⋮⋮</span>
+                  <button 
+                    type="button"
+                    onclick="requireAdminAuth(() => openEmojiPickerForAppCard('${app.id}'))"
+                    class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/10 to-indigo-500/10 text-blue-600 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/40 flex items-center justify-center shrink-0 group-hover/card:scale-105 transition text-2xl relative"
+                    title="Uygulama Simgesini Değiştirmek İçin Tıklayın">
+                    ${app.iconEmoji ? `<span>${escapeHtml(app.iconEmoji)}</span>` : getAppSvgIcon(app.iconType)}
+                  </button>
+                </div>
                 <div class="flex items-center gap-1.5">
                   <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60">
                     ${escapeHtml(app.badge || 'Hazır')}
                   </span>
+                  <button
+                    type="button"
+                    onclick="toggleFavoriteApp('${app.id}', event)"
+                    class="p-1.5 rounded-xl border transition ${
+                      app.isFavorite
+                        ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300/80 dark:border-amber-700/60 text-amber-500 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/60 text-slate-400 hover:text-amber-500 hover:border-amber-300 dark:hover:border-amber-700'
+                    }"
+                    title="${app.isFavorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}"
+                    aria-label="${app.isFavorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}"
+                    aria-pressed="${app.isFavorite ? 'true' : 'false'}">
+                    ${app.isFavorite
+                      ? '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>'
+                      : '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.921-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>'
+                    }
+                  </button>
                 </div>
               </div>
 
@@ -3065,9 +3858,447 @@
       openEmojiPicker((emoji) => {
         app.iconEmoji = emoji;
         saveData();
+        renderFavoritesSidebar();
         renderAppCards();
         showToast("Simge Güncellendi", `"${app.title}" kartına ${emoji} simgesi atandı.`);
       }, app.iconEmoji || "🚀", `"${app.title}" İçin Simge Seçin`);
+    }
+
+
+    /* =========================================================================
+       6.5. BİRLEŞİK FARE & DOKUNMATİK SÜRÜKLE-BIRAK (PC / CEP / TABLET) MOTORU
+       ========================================================================= */
+    const dndState = {
+      pointerId: null,
+      pointerType: 'mouse',
+      type: null,         // 'folder' | 'app' | 'favorite'
+      sourceId: null,
+      sourceEl: null,
+      label: '',
+      startX: 0,
+      startY: 0,
+      isDragging: false,
+      ghostEl: null,
+      dropTargetEl: null,
+      dropTargetType: null, // 'folder' | 'root' | 'app' | 'favorite'
+      dropTargetId: null,
+      dropPosition: null    // 'before' | 'after' | 'inside' | 'root'
+    };
+
+    function clearDndTargetHighlight() {
+      if (dndState.dropTargetEl) {
+        dndState.dropTargetEl.classList.remove(
+          'dnd-drop-before', 'dnd-drop-after', 'dnd-drop-inside',
+          'dnd-card-before', 'dnd-card-after'
+        );
+      }
+      dndState.dropTargetEl = null;
+      dndState.dropTargetType = null;
+      dndState.dropTargetId = null;
+      dndState.dropPosition = null;
+    }
+
+    function createDndGhost(labelText, x, y) {
+      removeDndGhost();
+      const ghost = document.createElement('div');
+      ghost.id = 'dndFloatingGhost';
+      ghost.className = 'px-3.5 py-2 rounded-2xl bg-slate-900/95 dark:bg-blue-600/95 text-white text-xs font-semibold shadow-2xl border border-white/20 backdrop-blur-md flex items-center gap-2';
+      ghost.innerHTML = `<span class="opacity-75">↕️</span><span class="truncate">${escapeHtml(labelText)}</span>`;
+      ghost.style.left = `${x}px`;
+      ghost.style.top = `${y}px`;
+      document.body.appendChild(ghost);
+      dndState.ghostEl = ghost;
+    }
+
+    function removeDndGhost() {
+      if (dndState.ghostEl && dndState.ghostEl.parentNode) {
+        dndState.ghostEl.parentNode.removeChild(dndState.ghostEl);
+      }
+      dndState.ghostEl = null;
+    }
+
+    function autoScrollDuringDrag(clientY) {
+      const edge = 64;
+      const step = 12;
+      const scrollTargets = [
+        document.getElementById('folderTreeContainer'),
+        document.getElementById('favoritesListContainer')
+      ];
+      scrollTargets.forEach(el => {
+        if (!el || el.offsetParent === null) return;
+        const r = el.getBoundingClientRect();
+        if (clientY >= r.top && clientY <= r.bottom) {
+          if (clientY < r.top + 36) el.scrollTop -= step;
+          else if (clientY > r.bottom - 36) el.scrollTop += step;
+        }
+      });
+      if (clientY < edge) window.scrollBy(0, -step);
+      else if (clientY > window.innerHeight - edge) window.scrollBy(0, step);
+    }
+
+    function reorderCategoriesByDrag(sourceKey, targetKey, position) {
+      if (!sourceKey || sourceKey === 'all') return false;
+      if (targetKey === sourceKey) return false;
+
+      const sourceCat = categories.find(c => c.key === sourceKey);
+      if (!sourceCat) return false;
+
+      // Kendi alt klasörlerinden birinin içine/altına taşınmasını engelle
+      if (targetKey && targetKey !== 'all') {
+        const descendants = getDescendantCategoryKeys(sourceKey);
+        if (descendants.includes(targetKey)) {
+          showToast('Geçersiz Taşıma', 'Bir klasör kendi alt klasörünün içine taşınamaz.');
+          return false;
+        }
+      }
+
+      // Yalnızca hedef üst klasör A-Z / Z-A modundaysa o seviyenin görsel sırasını sabitleyip özel sıraya geç (diğer klasörlere dokunma)
+      const targetParentId = (position === 'root' || !targetKey || targetKey === 'all')
+        ? null
+        : (position === 'inside'
+            ? targetKey
+            : ((categories.find(c => c.key === targetKey)?.parentId) || null));
+      const targetScopeKey = targetParentId || 'all';
+      const targetBranchOrder = getFolderSortOrderForParent(targetParentId);
+      if (targetBranchOrder === 'asc' || targetBranchOrder === 'desc') {
+        const siblingIndices = [];
+        const siblings = [];
+        categories.forEach((c, idx) => {
+          if (c.key !== 'all' && (c.parentId || null) === targetParentId) {
+            siblingIndices.push(idx);
+            siblings.push(c);
+          }
+        });
+        const sortedSiblings = sortCategoryList(siblings, targetBranchOrder);
+        siblingIndices.forEach((origIdx, i) => {
+          categories[origIdx] = sortedSiblings[i];
+        });
+        delete folderSortOrders[targetScopeKey];
+      }
+
+      if (position === 'root' || !targetKey || targetKey === 'all') {
+        sourceCat.parentId = null;
+        const withoutSource = categories.filter(c => c.key !== sourceKey);
+        const allIdx = withoutSource.findIndex(c => c.key === 'all');
+        withoutSource.splice(allIdx + 1, 0, sourceCat);
+        categories = withoutSource;
+        saveData();
+        renderAllExplorerViews();
+        showToast('Klasör Taşındı', `"${sourceCat.label}" Ana Dizin seviyesine taşındı ve eşitlendi.`);
+        return true;
+      }
+
+      const targetCat = categories.find(c => c.key === targetKey);
+      if (!targetCat) return false;
+
+      if (position === 'inside') {
+        sourceCat.parentId = targetCat.key;
+        expandedFolders.add(targetCat.key);
+        const withoutSource = categories.filter(c => c.key !== sourceKey);
+        const tIdx = withoutSource.findIndex(c => c.key === targetKey);
+        withoutSource.splice(tIdx + 1, 0, sourceCat);
+        categories = withoutSource;
+        saveData();
+        renderAllExplorerViews();
+        showToast('Alt Klasör Taşındı', `"${sourceCat.label}" → "${targetCat.label}" içine taşındı ve eşitlendi.`);
+        return true;
+      }
+
+      // 'before' veya 'after': hedef klasörle aynı üst seviyeye koy ve hemen önüne/arkasına yerleştir
+      sourceCat.parentId = targetCat.parentId || null;
+      if (sourceCat.parentId) expandedFolders.add(sourceCat.parentId);
+
+      const withoutSource = categories.filter(c => c.key !== sourceKey);
+      const tIdx = withoutSource.findIndex(c => c.key === targetKey);
+      if (tIdx === -1) return false;
+      const insertIdx = position === 'after' ? tIdx + 1 : tIdx;
+      withoutSource.splice(insertIdx, 0, sourceCat);
+      categories = withoutSource;
+
+      saveData();
+      renderAllExplorerViews();
+      showToast('Klasör Sırası Güncellendi', `"${sourceCat.label}" yeni konumuna taşındı ve tüm cihazlara kaydedildi.`);
+      return true;
+    }
+
+    function reorderApplicationsByDrag(sourceId, targetId, position, isFavoritesList = false) {
+      if (!sourceId || !targetId || sourceId === targetId) return false;
+
+      // Yalnızca aktif kapsam A-Z / Z-A modundaysa o kapsamın görsel sırasını temel sıraya sabitleyip Özel Sıra'ya geç
+      const activeAppScope = isFavoritesList ? 'favorites' : getActiveAppSortScope();
+      const activeScopeOrder = getAppSortOrderForScope(activeAppScope);
+      if (activeScopeOrder === 'asc' || activeScopeOrder === 'desc') {
+        if (isFavoritesList || activeSidebarTab === 'favorites') {
+          const sortedFavs = sortApplicationList(applications.filter(a => a.isFavorite), activeScopeOrder, true);
+          sortedFavs.forEach((a, idx) => { a.favoriteOrder = idx; });
+        } else if (activeAppScope === 'all') {
+          applications = sortApplicationList(applications, activeScopeOrder, false);
+        } else {
+          const allowedKeys = new Set(includeSubfolderApps ? getDescendantCategoryKeys(activeAppScope) : [activeAppScope]);
+          const scopeIndices = [];
+          const scopeApps = [];
+          applications.forEach((a, idx) => {
+            if (allowedKeys.has(a.categoryKey)) {
+              scopeIndices.push(idx);
+              scopeApps.push(a);
+            }
+          });
+          const sortedScopeApps = sortApplicationList(scopeApps, activeScopeOrder, false);
+          scopeIndices.forEach((origIdx, i) => {
+            applications[origIdx] = sortedScopeApps[i];
+          });
+        }
+        delete appSortOrders[activeAppScope];
+      }
+
+      if (isFavoritesList) {
+        const favs = sortApplicationList(applications.filter(a => a.isFavorite), 'default', true);
+        const srcIdx = favs.findIndex(a => a.id === sourceId);
+        if (srcIdx === -1) return false;
+        const [moved] = favs.splice(srcIdx, 1);
+        const tgtIdx = favs.findIndex(a => a.id === targetId);
+        if (tgtIdx === -1) return false;
+        const insertIdx = position === 'after' ? tgtIdx + 1 : tgtIdx;
+        favs.splice(insertIdx, 0, moved);
+        favs.forEach((app, idx) => { app.favoriteOrder = idx; });
+
+        saveData();
+        renderAllExplorerViews();
+        showToast('Favori Sırası Güncellendi', `"${moved.title}" yeni konumuna taşındı ve eşitlendi.`);
+        return true;
+      }
+
+      const srcIdx = applications.findIndex(a => a.id === sourceId);
+      if (srcIdx === -1) return false;
+      const [movedApp] = applications.splice(srcIdx, 1);
+      const tgtIdx = applications.findIndex(a => a.id === targetId);
+      if (tgtIdx === -1) {
+        applications.splice(srcIdx, 0, movedApp);
+        return false;
+      }
+      const insertIdx = position === 'after' ? tgtIdx + 1 : tgtIdx;
+      applications.splice(insertIdx, 0, movedApp);
+
+      // Eğer Favoriler sekmesi açıkken sağ kart ızgarasında sürükleme yapıldıysa favoriteOrder'ı da güncelle
+      if (activeSidebarTab === 'favorites') {
+        applications.filter(a => a.isFavorite).forEach((a, idx) => { a.favoriteOrder = idx; });
+      }
+
+      saveData();
+      renderAllExplorerViews();
+      showToast('Kart Sırası Güncellendi', `"${movedApp.title}" yeni yerine taşındı ve tüm cihazlara kaydedildi.`);
+      return true;
+    }
+
+    function moveAppToFolderByDrag(appId, folderKey) {
+      const app = applications.find(a => a.id === appId);
+      const cat = categories.find(c => c.key === folderKey);
+      if (!app || !cat || folderKey === 'all') return false;
+      if (app.categoryKey === folderKey) return false;
+
+      app.categoryKey = folderKey;
+      saveData();
+      renderAllExplorerViews();
+      showToast('Uygulama Taşındı', `"${app.title}" → "${cat.label}" klasörüne taşındı ve eşitlendi.`);
+      return true;
+    }
+
+    function updateDndHoverTarget(clientX, clientY) {
+      clearDndTargetHighlight();
+
+      const elUnder = document.elementFromPoint(clientX, clientY);
+      if (!elUnder) return;
+
+      if (dndState.type === 'folder') {
+        const rootEl = elUnder.closest('[data-dnd-drop-root="true"]');
+        if (rootEl) {
+          dndState.dropTargetEl = rootEl;
+          dndState.dropTargetType = 'root';
+          dndState.dropTargetId = 'all';
+          dndState.dropPosition = 'root';
+          rootEl.classList.add('dnd-drop-inside');
+          return;
+        }
+        const folderEl = elUnder.closest('[data-dnd-type="folder"]');
+        if (folderEl && folderEl.dataset.dndId !== dndState.sourceId) {
+          const forbiddenDescendants = getDescendantCategoryKeys(dndState.sourceId);
+          if (forbiddenDescendants.includes(folderEl.dataset.dndId)) return;
+          const rect = folderEl.getBoundingClientRect();
+          const ratio = (clientY - rect.top) / Math.max(rect.height, 1);
+          let pos = 'inside';
+          if (ratio < 0.28) pos = 'before';
+          else if (ratio > 0.72) pos = 'after';
+
+          dndState.dropTargetEl = folderEl;
+          dndState.dropTargetType = 'folder';
+          dndState.dropTargetId = folderEl.dataset.dndId;
+          dndState.dropPosition = pos;
+          folderEl.classList.add(pos === 'before' ? 'dnd-drop-before' : (pos === 'after' ? 'dnd-drop-after' : 'dnd-drop-inside'));
+        }
+        return;
+      }
+
+      if (dndState.type === 'app') {
+        // 1) Öncelik: Sağdaki başka bir uygulama kartının üzerine sürükleme (sıralama)
+        const cardEl = elUnder.closest('[data-dnd-type="app"]');
+        if (cardEl && cardEl.dataset.dndId !== dndState.sourceId) {
+          const rect = cardEl.getBoundingClientRect();
+          const isBefore = (clientX - rect.left) < (rect.width / 2);
+          dndState.dropTargetEl = cardEl;
+          dndState.dropTargetType = 'app';
+          dndState.dropTargetId = cardEl.dataset.dndId;
+          dndState.dropPosition = isBefore ? 'before' : 'after';
+          cardEl.classList.add(isBefore ? 'dnd-card-before' : 'dnd-card-after');
+          return;
+        }
+        // 2) Ek kolaylık: Sol paneldeki bir klasörün üzerine bırakarak klasörünü değiştirme
+        const folderEl = elUnder.closest('[data-dnd-type="folder"]');
+        if (folderEl) {
+          dndState.dropTargetEl = folderEl;
+          dndState.dropTargetType = 'folder';
+          dndState.dropTargetId = folderEl.dataset.dndId;
+          dndState.dropPosition = 'inside';
+          folderEl.classList.add('dnd-drop-inside');
+        }
+        return;
+      }
+
+      if (dndState.type === 'favorite') {
+        const favEl = elUnder.closest('[data-dnd-type="favorite"]');
+        if (favEl && favEl.dataset.dndId !== dndState.sourceId) {
+          const rect = favEl.getBoundingClientRect();
+          const isBefore = (clientY - rect.top) < (rect.height / 2);
+          dndState.dropTargetEl = favEl;
+          dndState.dropTargetType = 'favorite';
+          dndState.dropTargetId = favEl.dataset.dndId;
+          dndState.dropPosition = isBefore ? 'before' : 'after';
+          favEl.classList.add(isBefore ? 'dnd-drop-before' : 'dnd-drop-after');
+        }
+      }
+    }
+
+    function finishDndOperation(commitDrop) {
+      const wasDragging = dndState.isDragging;
+      const srcType = dndState.type;
+      const srcId = dndState.sourceId;
+      const tgtType = dndState.dropTargetType;
+      const tgtId = dndState.dropTargetId;
+      const dropPos = dndState.dropPosition;
+
+      if (dndState.sourceEl) {
+        dndState.sourceEl.classList.remove('dnd-dragging-source');
+      }
+      clearDndTargetHighlight();
+      removeDndGhost();
+      document.body.classList.remove('dnd-active');
+
+      dndState.pointerId = null;
+      dndState.type = null;
+      dndState.sourceId = null;
+      dndState.sourceEl = null;
+      dndState.isDragging = false;
+
+      if (!wasDragging) return;
+      suppressNextClickUntil = Date.now() + 260;
+
+      if (!commitDrop || !tgtType) return;
+
+      requireAdminAuth(() => {
+        if (srcType === 'folder' && (tgtType === 'folder' || tgtType === 'root')) {
+          reorderCategoriesByDrag(srcId, tgtId, dropPos);
+        } else if (srcType === 'app' && tgtType === 'app') {
+          reorderApplicationsByDrag(srcId, tgtId, dropPos, false);
+        } else if (srcType === 'app' && tgtType === 'folder') {
+          moveAppToFolderByDrag(srcId, tgtId);
+        } else if (srcType === 'favorite' && tgtType === 'favorite') {
+          reorderApplicationsByDrag(srcId, tgtId, dropPos, true);
+        }
+      });
+    }
+
+    function initUnifiedDragSystem() {
+      document.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        const handleEl = e.target.closest('.dnd-handle');
+        const draggableEl = e.target.closest('[data-dnd-type]');
+        if (!draggableEl) return;
+
+        // Dokunmatik cihazlarda (cep/tablet) sayfa kaydırmasını bozmamak için yalnızca ⋮⋮ tutamaçtan sürüklemeyi başlat
+        if (e.pointerType !== 'mouse' && !handleEl) return;
+
+        // Masaüstünde buton/input/link/select üzerine tıklanırsa sürükleme başlatma (tutamacın kendisi hariç)
+        if (!handleEl && e.target.closest('button, input, textarea, select, a, label')) return;
+
+        dndState.pointerId = e.pointerId;
+        dndState.pointerType = e.pointerType || 'mouse';
+        dndState.type = draggableEl.dataset.dndType;
+        dndState.sourceId = draggableEl.dataset.dndId;
+        dndState.sourceEl = draggableEl;
+        dndState.label = draggableEl.dataset.dndLabel || 'Taşınıyor...';
+        dndState.startX = e.clientX;
+        dndState.startY = e.clientY;
+        dndState.isDragging = false;
+
+        if (handleEl) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('pointermove', (e) => {
+        if (dndState.pointerId === null || e.pointerId !== dndState.pointerId) return;
+
+        const dx = e.clientX - dndState.startX;
+        const dy = e.clientY - dndState.startY;
+        const threshold = dndState.pointerType === 'mouse' ? 6 : 4;
+
+        if (!dndState.isDragging) {
+          if (Math.hypot(dx, dy) < threshold) return;
+          dndState.isDragging = true;
+          document.body.classList.add('dnd-active');
+          if (dndState.sourceEl) dndState.sourceEl.classList.add('dnd-dragging-source');
+          createDndGhost(dndState.label, e.clientX, e.clientY);
+        }
+
+        e.preventDefault();
+        if (dndState.ghostEl) {
+          dndState.ghostEl.style.left = `${e.clientX}px`;
+          dndState.ghostEl.style.top = `${e.clientY}px`;
+        }
+        autoScrollDuringDrag(e.clientY);
+        updateDndHoverTarget(e.clientX, e.clientY);
+      }, { passive: false });
+
+      document.addEventListener('pointerup', (e) => {
+        if (dndState.pointerId === null || e.pointerId !== dndState.pointerId) return;
+        finishDndOperation(true);
+      });
+
+      document.addEventListener('pointercancel', (e) => {
+        if (dndState.pointerId === null || e.pointerId !== dndState.pointerId) return;
+        finishDndOperation(false);
+      });
+
+      // ESC tuşu ile sürüklemeyi iptal edebilme
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dndState.isDragging) {
+          finishDndOperation(false);
+        }
+      });
+    }
+
+    // Mobil/Tablet arka plandan dönünce veya internet geri gelince buluttan otomatik eşitle
+    function initCrossDeviceLifecycleSync() {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && autoSyncEnabled && activeDbType !== 'none' && !isSyncing) {
+          pullDataFromCloud(false);
+        }
+      });
+      window.addEventListener('online', () => {
+        if (autoSyncEnabled && activeDbType !== 'none' && !isSyncing) {
+          pullDataFromCloud(false);
+        }
+      });
     }
 
     /* =========================================================================
@@ -3388,6 +4619,9 @@
         }
       });
 
+      delete folderSortOrders[key];
+      delete appSortOrders[key];
+
       if (currentCategory === key) {
         currentCategory = fallbackParent || 'all';
       }
@@ -3403,6 +4637,10 @@
     function resetAllDataToDefaults() {
       categories = normalizeCategories(DEFAULT_CATEGORIES);
       applications = normalizeApplications(DEFAULT_APPLICATIONS);
+      folderSortOrders = {};
+      appSortOrders = {};
+      folderSortOrder = 'default';
+      appSortOrder = 'default';
       currentCategory = 'all';
       categories.forEach(c => {
         if (c.key !== 'all') expandedFolders.add(c.key);
@@ -3465,7 +4703,8 @@
         iconType: "custom",
         iconEmoji: newAppSelectedEmoji || "🚀",
         filePath: path || null,
-        isLinked: !!path
+        isLinked: !!path,
+        isFavorite: false
       };
 
       applications.unshift(newApp);
@@ -4117,7 +5356,18 @@
       handleEmojiSearch,
       updateEmojiHoverInfo,
       selectEmojiFromLibrary,
-      applyCustomEmojiInput
+      applyCustomEmojiInput,
+      // Klasör/Uygulama Sıralama & Favoriler Sekmesi Fonksiyonları
+      setSidebarTab,
+      setFolderSortOrder,
+      setAppSortOrder,
+      toggleFavoriteApp,
+      handleFavoritesFilter,
+      goToAppFolder
+    });
+
+    Object.defineProperty(window, 'suppressNextClickUntil', {
+      get: () => suppressNextClickUntil
     });
 
     window.onload = function() {
@@ -4126,6 +5376,8 @@
       initData();
       updateAdminLockUI();
       renderAllExplorerViews();
+      initUnifiedDragSystem();
+      initCrossDeviceLifecycleSync();
       initClockWidget();
       initCalendarEngine();
       initFirebaseConnection();
