@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GazAtlas • Hızlı Sayaç Okuma (AI + Firebase)</title>
+<style>
+:root{
+  --bg:#f4f7fc;--surface:#ffffff;--surface2:#eef3fa;--text:#16243c;--muted:#63748c;
+  --border:#d8e3ef;--primary:#2769e8;--primary2:#e7efff;--green:#109875;
+  --amber:#d99126;--red:#d85262;--shadow:0 12px 34px rgba(15,33,64,.07);--radius:16px
+}
+[data-theme=dark]{
+  --bg:#0b1220;--surface:#111e30;--surface2:#16263d;--text:#e6edfa;--muted:#91a3be;
+  --border:#263851;--primary:#76a5ff;--primary2:#1a3358;--green:#4bd9ab;
+  --amber:#e8b35b;--red:#ff7a89;--shadow:0 14px 40px rgba(0,0,0,.22)
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg);color:var(--text);
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:var(--primary)}
+.wrap{max-width:980px;margin:0 auto;padding:14px 14px 86px}
+.header{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:13px 16px;box-shadow:var(--shadow);margin-bottom:13px
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brandIcon{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:23px;
+  background:linear-gradient(145deg,#38bdf8,#2563eb,#7c3aed);color:#fff;flex-shrink:0;
+  box-shadow:0 6px 18px rgba(37,99,235,.32)
+}
+.brand h1{margin:0;font-size:18px;letter-spacing:-.4px;line-height:1.2}
+.brand small{display:block;color:var(--muted);font-size:11.5px}
+.topControls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.houseBar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:10px 14px;margin-bottom:13px;box-shadow:var(--shadow)
+}
+.houseSelectWrap{display:flex;align-items:center;gap:8px;flex:1;min-width:210px}
+.houseSelectWrap label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.houseSelectWrap select{
+  flex:1;min-width:0;min-height:38px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);padding:6px 10px;font-weight:700
+}
+.statusPills{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pill{
+  font-weight:750;font-size:11px;border-radius:999px;background:var(--primary2);
+  color:var(--primary);padding:4px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap
+}
+.pill.green{background:rgba(16,152,117,.15);color:var(--green)}
+.pill.warn{background:rgba(228,161,62,.17);color:var(--amber)}
+.pill.red{background:rgba(216,82,98,.15);color:var(--red)}
+.pill.gray{background:var(--surface2);color:var(--muted)}
+.pillBtn{border:0;cursor:pointer}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(16,152,117,.22)}
+.dot.pending{background:var(--amber);box-shadow:0 0 0 3px rgba(228,161,62,.22)}
+.dot.err{background:var(--red);box-shadow:0 0 0 3px rgba(216,82,98,.22)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--border);color:var(--text);background:var(--surface);
+  border-radius:11px;padding:10px 14px;font-weight:750;white-space:nowrap;transition:.15s
+}
+.btn:hover{filter:brightness(.97);transform:translateY(-1px)}
+.btn:disabled{opacity:.52;cursor:not-allowed;transform:none}
+.btn.primary{background:#286ce8;color:#fff;border-color:#286ce8}
+.btn.success{background:#109875;color:#fff;border-color:#109875}
+.btn.ai{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(99,102,241,.28)}
+.btn.soft{background:var(--primary2);border-color:transparent;color:var(--primary)}
+.btn.danger{color:var(--red)}
+.btn.sm{font-size:12px;padding:7px 11px}
+.btn.lg{font-size:15px;padding:13px 18px;border-radius:13px}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px;box-shadow:var(--shadow);margin-bottom:15px
+}
+.card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+.muted,.hint{color:var(--muted);font-size:12px}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:800;color:var(--muted)}
+.field input,.field select,.field textarea{
+  min-height:43px;min-width:0;width:100%;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);color:var(--text);padding:10px 12px;outline:0
+}
+.field textarea{min-height:74px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--primary);box-shadow:0 0 0 3px rgba(66,120,233,.15)
+}
+.trDateWrap{
+  position:relative;display:flex;align-items:center;width:100%;min-height:43px;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface)
+}
+.trDateWrap:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(66,120,233,.15)}
+.trDateText{
+  width:100%;min-height:41px;border:0!important;box-shadow:none!important;
+  padding:9px 10px;background:transparent;color:var(--text);font-variant-numeric:tabular-nums
+}
+.trDateText.invalid{color:var(--red)!important;background:rgba(216,82,98,.10)!important}
+.trDatePicker{
+  border:0;border-left:1px solid var(--border);padding:9px 11px;background:var(--surface2);
+  color:var(--text);border-radius:0 9px 9px 0;min-height:41px
+}
+.trDateNative{position:absolute!important;right:43px;bottom:0;width:2px!important;height:2px!important;opacity:0!important;pointer-events:none}
+.photoStage{
+  position:relative;background:var(--surface2);display:flex;align-items:center;justify-content:center;
+  min-height:200px;max-height:440px;overflow:hidden;border-radius:14px;
+  border:1.5px dashed var(--border);touch-action:none;user-select:none
+}
+.photoStage img{width:auto;height:auto;max-width:100%;max-height:440px;display:block}
+.photoEmpty{text-align:center;padding:28px 16px;color:var(--muted)}
+.crop{
+  position:absolute;border:2px dashed #f9c74f;background:rgba(249,199,79,.13);
+  pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.55)
+}
+.cropLabel{
+  position:absolute;top:-24px;left:-2px;background:#f9c74f;color:#1b1b1b;
+  padding:2px 7px;border-radius:5px;font-size:10px;font-weight:800;white-space:nowrap
+}
+.notice{
+  padding:12px 14px;background:var(--primary2);border:1px solid var(--border);
+  border-radius:11px;font-size:12.5px;line-height:1.55;margin:10px 0
+}
+.notice.warn{background:rgba(226,160,54,.12);border-color:rgba(226,160,54,.30)}
+.notice.ok{background:rgba(16,152,117,.12);border-color:rgba(16,152,117,.32)}
+.notice.error{background:rgba(216,82,98,.13);border-color:rgba(216,82,98,.30)}
+.aiQuickBox{
+  margin-top:10px;padding:12px;border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));
+  border-radius:12px;background:var(--surface2)
+}
+.keyWrap{display:flex;gap:6px;align-items:center}
+.keyWrap input{flex:1;min-width:0}
+.meterDigits{
+  font:850 32px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:2.5px;
+  background:#090f1c;color:#fff;padding:11px 16px;border-radius:12px;
+  display:inline-flex;align-items:center;border:1px solid #2b3c58
+}
+.meterDigits span{color:#ff5b73;background:#4e1d27;border-radius:5px;padding:0 5px;margin-left:2px}
+.previewImg{
+  display:none;width:100%;height:76px;object-fit:fill;border:1px solid var(--border);
+  border-radius:8px;background:#111;margin-bottom:4px
+}
+.previewImg.red{background:#521c22}
+.digitInput{
+  font:800 20px ui-monospace,Consolas,monospace!important;letter-spacing:3px;text-align:center
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{
+  border:1px solid var(--border);background:var(--surface2);color:var(--muted);
+  border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700
+}
+.chip:hover{background:var(--primary2);color:var(--primary);border-color:var(--primary)}
+.lastBanner{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--surface2);border:1px solid var(--border);border-radius:12px;
+  padding:10px 13px;margin-bottom:13px;font-size:12.5px
+}
+.lastBanner strong{font-size:15px}
+.readingRow{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  border-top:1px solid var(--border);padding:11px 0
+}
+.readingRow:first-child{border-top:0;padding-top:4px}
+.readingVal{font-size:16px;font-weight:850;font-variant-numeric:tabular-nums}
+.readingDelta{font-size:12px;font-weight:750;color:var(--green)}
+.modalShade{
+  position:fixed;inset:0;background:rgba(7,13,26,.76);display:none;
+  align-items:center;justify-content:center;z-index:60;padding:12px
+}
+.modalShade.show{display:flex}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  width:min(640px,100%);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 24px 80px #0006
+}
+.modalHead{
+  position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:14px 18px;display:flex;align-items:center;justify-content:space-between;z-index:3
+}
+.modalHead h3{margin:0;font-size:16.5px}
+.modalBody{padding:16px 18px}
+.modalFooter{
+  position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);
+  padding:12px 18px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap
+}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:99;
+  background:#17263c;color:#fff;border-radius:12px;padding:12px 18px;
+  box-shadow:0 14px 36px #0005;max-width:min(92vw,480px);display:none;font-weight:650;font-size:13px
+}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.camBar{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:12px}
+@media(max-width:780px){
+  .grid2{grid-template-columns:1fr}
+  .fields{grid-template-columns:1fr}
+  .wrap{padding:10px 10px 80px}
+  .card{padding:14px}
+  .camBar{grid-template-columns:1fr 1fr}
+  .camBar .resetBtn{grid-column:1/-1}
+  .meterDigits{font-size:28px;width:100%;justify-content:center}
+  .saveRow .btn{flex:1}
+}
+</style>
+</head>
+<body data-theme="dark">
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <div class="brandIcon">📸</div>
+      <div>
+        <h1>GazAtlas · Hızlı Sayaç Okuma</h1>
+        <small>Kamera + Gemini Vision AI → Doğrudan Ortak Firebase Veritabanı</small>
+      </div>
+    </div>
+    <div class="topControls">
+      <button type="button" class="btn sm soft" id="syncNowBtn">🔄 Eşitle</button>
+      <button type="button" class="btn sm" id="themeBtn">☀️ Açık</button>
+      <button type="button" class="btn sm" id="openSettingsBtn">⚙️ API &amp; Firebase</button>
+    </div>
+  </header>
+
+  <div class="houseBar">
+    <div class="houseSelectWrap">
+      <label for="houseSelect">🏠 Aktif Ev</label>
+      <select id="houseSelect" aria-label="Aktif ev seç"></select>
+    </div>
+    <div class="statusPills">
+      <span class="pill gray" id="cloudPill"><span class="dot pending" id="cloudDot"></span><span id="cloudPillText">Bağlanıyor…</span></span>
+      <button type="button" class="pill warn pillBtn" id="aiPill" title="Gemini AI ayarlarını aç">🤖 API Key gerekli</button>
+    </div>
+  </div>
+
+  <div id="pendingQueueBanner" class="notice warn" style="display:none">
+    <div class="row between">
+      <span id="pendingQueueText">⏳ Çevrimdışı bekleyen kayıt var.</span>
+      <button type="button" class="btn sm primary" id="flushPendingBtn">📤 Şimdi Buluta Gönder</button>
+    </div>
+  </div>
+
+  <div class="lastBanner" id="lastReadingBanner">
+    <div>
+      <span class="muted">Seçili evdeki son kayıtlı endeks:</span><br>
+      <strong id="lastReadingVal">Yükleniyor…</strong>
+      <span class="muted" id="lastReadingMeta"></span>
+    </div>
+    <span class="pill" id="readingCountPill">0 kayıt</span>
+  </div>
+
+  <section class="card" id="readingCard">
+    <div class="row between" style="margin-bottom:12px">
+      <div>
+        <h2 id="formHeading">📸 Yeni Sayaç Okuması</h2>
+        <div class="muted" id="formSub">Fotoğraf çek, yapay zekâ ile endeksi oku, doğrula ve doğrudan veritabanına kaydet.</div>
+      </div>
+      <span class="pill green" id="editModeBadge" style="display:none">✏️ Düzenleme Modu</span>
+    </div>
+
+    <div class="grid2">
+      <!-- SOL SÜTUN: KAMERA, FOTOĞRAF, AI & OCR DOĞRULAMA -->
+      <div>
+        <div class="camBar">
+          <button type="button" class="btn primary" id="takeCamera">📷 Kamera ile Çek</button>
+          <button type="button" class="btn soft" id="chooseGallery">🖼️ Galeriden Seç</button>
+          <button type="button" class="btn sm resetBtn" id="clearFormBtn" title="Formu temizle">↺ Temizle</button>
+        </div>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="galleryInput" accept="image/*" hidden>
+
+        <div id="photoStage" class="photoStage">
+          <div class="photoEmpty">
+            <div style="font-size:32px;margin-bottom:4px">📸</div>
+            <b>Sayaç fotoğrafı çek veya galeriden seç</b><br>
+            <small>İsteğe bağlı olarak numaratörün üstünü parmağınla/fareyle çizip yakınlaştırabilirsin.</small>
+          </div>
+          <img id="readingImage" alt="Sayaç fotoğrafı" style="display:none">
+          <div id="cropOverlay" class="crop" style="display:none"><span class="cropLabel">NUMARATÖR ALANI</span></div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn ai" id="aiOcrRun">✨ AI (Gemini) ile Endeksi Oku</button>
+          <button type="button" class="btn sm soft" id="ocrRun" title="İnternetsiz yedek Tesseract OCR">🔍 Çevrimdışı OCR</button>
+          <button type="button" class="btn sm" id="aiQuickKeyBtn">🔑 API Key</button>
+        </div>
+        <div id="ocrStatus" class="hint" style="margin-top:7px">Fotoğraf seçilmedi.</div>
+
+        <div id="aiQuickBox" class="aiQuickBox" style="display:none">
+          <div class="field">
+            <label for="aiQuickKeyInput">🔑 Gemini API Key (Google AI Studio)</label>
+            <div class="keyWrap">
+              <input id="aiQuickKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy...">
+              <button type="button" class="btn sm primary" id="aiQuickKeySave">💾 Kaydet &amp; Oku</button>
+            </div>
+            <div class="hint">Kaydettiğinizde bu cihaza ve ortak Firebase odasına (GazAtlas ana uygulamasıyla ortak) kaydedilir. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">API Key al ↗</a></div>
+          </div>
+        </div>
+
+        <div id="ocrReview" class="notice" style="display:none;margin-top:11px">
+          <strong>🔎 Rakam Doğrulama</strong>
+          <div id="aiMetaRow" class="row" style="margin:6px 0;display:none"></div>
+          <div id="ocrReviewMessage" class="hint" style="margin:4px 0 10px">Yapay zekâ / OCR önerisi sunar; büyütülmüş görsellere bakarak onaylayın.</div>
+          <div class="fields" style="gap:10px">
+            <div class="field">
+              <label for="ocrInteger">⚫ Siyah 5 hane (m³)</label>
+              <img id="ocrViewBlack" class="previewImg" alt="Siyah 5 hane">
+              <input id="ocrInteger" class="digitInput" inputmode="numeric" maxlength="5" placeholder="01071" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="ocrDecimal">🔴 Kırmızı 3 hane (ondalık)</label>
+              <img id="ocrViewRed" class="previewImg red" alt="Kırmızı 3 hane">
+              <input id="ocrDecimal" class="digitInput" inputmode="numeric" maxlength="3" placeholder="245" autocomplete="off">
+            </div>
+          </div>
+          <div id="aiSanityBox" class="notice" style="display:none;margin-top:10px"></div>
+          <div class="row" style="margin-top:10px">
+            <button type="button" class="btn success" id="ocrAccept">✅ Kontrol Ettim, Endekse Aktar</button>
+          </div>
+          <div id="ocrTransferNotice" class="notice ok" style="display:none;margin-top:9px;font-weight:750"></div>
+        </div>
+
+        <div class="notice warn" style="margin-top:11px">
+          Siyah <b>5 hane</b> tam m³, kırmızı <b>3 hane</b> ondalık kısımdır (ör. <code>01071,245</code>). Kayıttan önce mutlaka fotoğraf ile karşılaştırın.
+        </div>
+      </div>
+
+      <!-- SAĞ SÜTUN: TARİH, SAAT, ENDEKS, FARK, NOT VE KAYDET -->
+      <div>
+        <div class="fields">
+          <div class="field">
+            <label for="r-date">Okuma tarihi (GG.AA.YYYY)</label>
+            <input id="r-date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="r-time">Okuma saati</label>
+            <div class="keyWrap">
+              <input id="r-time" type="time" required>
+              <button type="button" class="btn sm" id="nowTimeBtn" title="Şu anki tarih ve saati koy">🕒 Şimdi</button>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="r-value">Endeks (m³)</label>
+            <input id="r-value" inputmode="decimal" placeholder="Örnek: 1.071,245 veya 1071,245" style="font-size:18px;font-weight:800">
+            <div class="hint">Siyah + kırmızı rakamların tamamı (virgül ondalık ayırıcıdır)</div>
+          </div>
+          <div class="field full">
+            <div id="photoDateHint" class="hint">Fotoğrafta EXIF çekim tarihi varsa otomatik doldurulur; istersen değiştirebilirsin.</div>
+          </div>
+          <div class="field full">
+            <label for="r-note">Not (isteğe bağlı)</label>
+            <textarea id="r-note" placeholder="Kombi ayarı, hava durumu, fatura kesimi vb."></textarea>
+            <div class="chips" id="noteChips">
+              <button type="button" class="chip" data-note="Kombi normal">Kombi normal</button>
+              <button type="button" class="chip" data-note="Hava soğuk">Hava soğuk</button>
+              <button type="button" class="chip" data-note="Evde yoktuk">Evde yoktuk</button>
+              <button type="button" class="chip" data-note="Misafir vardı">Misafir vardı</button>
+              <button type="button" class="chip" data-note="Fatura kesimi">Fatura kesimi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div style="text-align:center;margin-bottom:10px">
+          <div class="meterDigits" id="digitsPreview">00000<span>,000</span></div>
+        </div>
+        <div id="liveDeltaBox" class="notice" style="display:none"></div>
+
+        <div class="row saveRow" style="margin-top:14px">
+          <button type="button" class="btn primary lg" id="saveReadingBtn" style="flex:1">💾 Endeksi Veritabanına Kaydet</button>
+          <button type="button" class="btn" id="cancelEditBtn" style="display:none">Vazgeç</button>
+        </div>
+        <div class="hint" id="dbPathHint" style="margin-top:8px;word-break:break-all"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SON KAYITLAR (SEÇİLİ EVİN FIREBASE OKUMALARI) -->
+  <section class="card">
+    <div class="row between" style="margin-bottom:8px">
+      <div>
+        <h2>🕒 Son Kayıtlı Okumalar (Bu Ev)</h2>
+        <div class="muted">Doğrudan GazAtlas ortak Firebase veritabanından okunur; ekleme, düzenleme ve silme ana uygulamaya anında yansır.</div>
+      </div>
+      <span class="pill" id="lastSyncTimePill">Son eşitleme: —</span>
+    </div>
+    <div id="recentList"><div class="muted" style="padding:18px;text-align:center">Kayıtlar yükleniyor…</div></div>
+  </section>
+</div>
+
+<!-- AYARLAR & FOTOĞRAF MODALI -->
+<div class="modalShade" id="modalShade">
+  <div class="modal">
+    <div class="modalHead">
+      <h3 id="modalTitle">Ayarlar</h3>
+      <button type="button" class="btn sm" id="closeModalBtn">✕</button>
+    </div>
+    <div class="modalBody" id="modalBody"></div>
+    <div class="modalFooter" id="modalFooter"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ============================================================================
+   1. ORTAK SABİTLER & VERİTABANI UYUMLULUK KATMANI (GazAtlas V1.7.5 / V1.7.6)
+   ============================================================================ */
+const FBCONFIGKEY = 'gazatlas_firebase_config_v1';
+const GEMINI_CONFIG_KEY = 'gazatlas_gemini_ai_config_v1';
+const SYNC_ROOM_KEY = 'gazatlas_sync_room_v1';
+const HOUSE_REGISTRY_KEY = 'gazatlas_house_catalog_v17';
+const HOUSE_ACTIVE_KEY = 'gazatlas_active_house_v17';
+const THEME_KEY = 'gazatlas_quick_theme_v1';
+const PENDING_QUEUE_KEY = 'gazatlas_quick_pending_v1';
+const BASE_HOUSE_ID = 'primary';
+const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+
+// GazAtlas ana uygulamasındakiyle BİREBİR AYNI Firebase Web SDK yapılandırması
+const PREVIOUS_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAhjq7Kl_e80LiW8fC-wttmn8gba5UvhVE',
+  authDomain: 'muratilactakip.firebaseapp.com',
+  databaseURL: 'https://muratilactakip-default-rtdb.firebaseio.com',
+  projectId: 'muratilactakip',
+  storageBucket: 'muratilactakip.firebasestorage.app',
+  appId: '1:1029760039126:web:08dc48a945e8e7e19df177'
+};
+
+let houseRegistry = loadHouseRegistry();
+let selectedHouseId = localStorage.getItem(HOUSE_ACTIVE_KEY) || BASE_HOUSE_ID;
+if(!houseRegistry[selectedHouseId] || houseRegistry[selectedHouseId].archived) selectedHouseId = BASE_HOUSE_ID;
+
+let remoteReadings = [];     // Aktif evin silinmemiş okumaları (Firebase'den)
+let remoteSettings = {};     // Aktif evin ayarları (baseIndex, start vb. kronoloji kontrolü için)
+let remotePeriods = [];      // Aktif evin dönemleri
+let editingRecord = null;    // Düzenlenen kayıt nesnesi
+let photoBlob = null;
+let photoOriginalUrl = '';
+let photoCrop = { x:.18, y:.32, w:.44, h:.053 };
+let userManualCrop = false;
+let ocrWorker = null;
+let dbInstance = null;
+let lastSyncTime = '';
+let fb = { app:null, db:null, auth:null, user:null, config:null, connected:false, ready:false, mode:'', lastError:'', unwatch:null };
+
+/* --- Yardımcılar --- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowIso = () => new Date().toISOString();
+const idGen = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('id' + Date.now() + '_' + Math.random().toString(36).slice(2,10));
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const localTime = (d = new Date()) => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const fmtNumber = (x, n = 2) => Number.isFinite(+x) ? new Intl.NumberFormat('tr-TR', { minimumFractionDigits:n, maximumFractionDigits:n }).format(+x) : '—';
+const dateText = s => {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : '—';
+};
+const formatShortDT = at => at ? `${dateText(at.slice(0,10))} ${at.slice(11,16) || '00:00'}` : '—';
+const parseLocalMs = at => {
+  const m = String(at || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+  return m ? new Date(+m[1], +m[2]-1, +m[3], +(m[4]||0), +(m[5]||0)).getTime() : NaN;
+};
+const parseVal = v => {
+  if(v === null || v === undefined || String(v).trim() === '') return NaN;
+  let t = String(v).replace(/\s/g, '');
+  if(t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else t = t.replace(',', '.');
+  return Number(t);
+};
+
+function referenceMedian(){
+  const vals = remoteReadings.filter(r => !r.deleted && Number.isFinite(+r.value) && +r.value > 20).map(r => +r.value).sort((a,b) => a - b);
+  return vals.length ? vals[Math.floor(vals.length / 2)] : NaN;
+}
+
+function parseMeterIndex(v){
+  if(v === null || v === undefined || String(v).trim() === '') return NaN;
+  const raw = String(v).trim().replace(/\s/g, '');
+  if(raw.includes(',') && raw.includes('.')) return parseVal(raw);
+  if(/^\d{1,3}\.\d{3}$/.test(raw)){
+    const asDec = Number(raw), asInt = Number(raw.replace('.', '')), med = referenceMedian();
+    if(Number.isFinite(med) && med >= 50 && Math.abs(asInt - med) < Math.abs(asDec - med)) return asInt;
+  }
+  return parseVal(raw);
+}
+
+function safeSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch{ return false; } }
+function toast(msg, err = false){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = err ? '#982d42' : '#17263c';
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.style.display = 'none', 4000);
+}
+
+/* --- Türkçe GG.AA.YYYY Tarih Girişi --- */
+function validIsoDate(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m-1 && dt.getDate() === d;
+}
+function parseTrDate(raw){
+  const v = String(raw || '').trim();
+  if(!v) return '';
+  if(validIsoDate(v)) return v;
+  const m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if(!m) return null;
+  const iso = `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return validIsoDate(iso) ? iso : null;
+}
+function enhanceDateInput(native){
+  if(!native || native.dataset.trReady) return;
+  native.dataset.trReady = '1';
+  const wrap = document.createElement('span');
+  wrap.className = 'trDateWrap';
+  native.parentNode.insertBefore(wrap, native);
+  wrap.appendChild(native);
+  const ui = document.createElement('input');
+  ui.type = 'text'; ui.className = 'trDateText'; ui.inputMode = 'numeric';
+  ui.placeholder = 'GG.AA.YYYY'; ui.autocomplete = 'off';
+  ui.value = dateText(native.value) === '—' ? '' : dateText(native.value);
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'trDatePicker'; btn.textContent = '📅'; btn.title = 'Takvimden seç';
+  wrap.insertBefore(ui, native);
+  wrap.appendChild(btn);
+  native.classList.add('trDateNative'); native.tabIndex = -1;
+  const sync = () => { if(document.activeElement !== ui){ ui.value = native.value ? dateText(native.value) : ''; ui.classList.remove('invalid'); } };
+  native._trSync = sync;
+  native.addEventListener('change', sync);
+  const commit = () => {
+    const p = parseTrDate(ui.value);
+    if(p === null){ ui.classList.add('invalid'); return false; }
+    ui.classList.remove('invalid'); native.value = p; ui.value = p ? dateText(p) : '';
+    native.dispatchEvent(new Event('change', { bubbles:true }));
+    return true;
+  };
+  ui.addEventListener('blur', commit);
+  ui.addEventListener('change', commit);
+  ui.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); commit(); ui.blur(); } });
+  btn.addEventListener('click', () => { try{ native.showPicker ? native.showPicker() : native.focus(); }catch{ native.focus(); native.click(); } });
+}
+
+/* --- Ev Kataloğu & Firebase Yolları (GazAtlas ile %100 aynı) --- */
+function loadHouseRegistry(){
+  let reg = {};
+  try{ reg = JSON.parse(localStorage.getItem(HOUSE_REGISTRY_KEY) || '{}') || {}; }catch{}
+  if(!reg[BASE_HOUSE_ID]){
+    reg[BASE_HOUSE_ID] = { id:BASE_HOUSE_ID, name:'1. Ev · Mevcut Kayıtlar', city:'İstanbul', district:'', provider:'igdas', createdAt:'2026-01-01T00:00:00.000Z', updatedAt:'' };
+  }
+  return reg;
+}
+function persistHouseRegistry(){ safeSet(HOUSE_REGISTRY_KEY, JSON.stringify(houseRegistry)); }
+function getSyncRoom(){
+  const raw = localStorage.getItem(SYNC_ROOM_KEY) || 'murat_igdas_ortak';
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '_') || 'murat_igdas_ortak';
+}
+function firebasePrimaryPath(){ return `igdas_meter_tracker_shared_v2/${getSyncRoom()}`; }
+function firebaseSharedPath(hid = selectedHouseId){ return hid === BASE_HOUSE_ID ? firebasePrimaryPath() : `${firebasePrimaryPath()}__home__${hid}`; }
+function firebaseCatalogPath(){ return `${firebasePrimaryPath()}__houses_catalog_v1`; }
+function firebaseAiConfigPath(){ return `${firebasePrimaryPath()}/aiConfig`; }
+function housePhotoKey(rid, hid = selectedHouseId){ return hid === BASE_HOUSE_ID ? rid : `${hid}__${rid}`; }
+
+function readFbConfig(){
+  try{
+    const c = JSON.parse(localStorage.getItem(FBCONFIGKEY) || 'null');
+    return c && typeof c === 'object' ? { ...PREVIOUS_FIREBASE_CONFIG, ...c } : { ...PREVIOUS_FIREBASE_CONFIG };
+  }catch{ return { ...PREVIOUS_FIREBASE_CONFIG }; }
+}
+
+/* --- AI (Gemini) Yapılandırması --- */
+function readAiConfig(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(GEMINI_CONFIG_KEY) || '{}') || {};
+    return {
+      apiKey: typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '',
+      model: typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim() : 'gemini-2.5-flash',
+      autoRead: raw.autoRead !== false,
+      syncToCloud: raw.syncToCloud !== false,
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : ''
+    };
+  }catch{
+    return { apiKey:'', model:'gemini-2.5-flash', autoRead:true, syncToCloud:true, updatedAt:'' };
+  }
+}
+function saveAiConfigLocal(cfg){
+  const clean = {
+    apiKey: String(cfg?.apiKey || '').trim(),
+    model: String(cfg?.model || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+    autoRead: cfg?.autoRead !== false,
+    syncToCloud: cfg?.syncToCloud !== false,
+    updatedAt: cfg?.updatedAt || nowIso()
+  };
+  safeSet(GEMINI_CONFIG_KEY, JSON.stringify(clean));
+  updateAiPill();
+  return clean;
+}
+function updateAiPill(){
+  const cfg = readAiConfig(), pill = document.getElementById('aiPill');
+  if(!pill) return;
+  if(cfg.apiKey){
+    pill.textContent = '✨ AI Hazır · ' + cfg.model;
+    pill.className = 'pill green pillBtn';
+  } else {
+    pill.textContent = '🔑 API Key Ekle';
+    pill.className = 'pill warn pillBtn';
+  }
+}
+
+/* --- IndexedDB Fotoğraf Depolaması (GazAtlasPhotos_v1 ile birebir ortak) --- */
+function openPhotoDb(){
+  if(dbInstance) return Promise.resolve(dbInstance);
+  return new Promise((resolve, reject) => {
+    if(!('indexedDB' in window)) return reject(Error('IndexedDB desteklenmiyor'));
+    const req = indexedDB.open('GazAtlasPhotos_v1', 1);
+    req.onupgradeneeded = () => { if(!req.result.objectStoreNames.contains('photos')) req.result.createObjectStore('photos'); };
+    req.onsuccess = () => { dbInstance = req.result; resolve(req.result); };
+    req.onerror = () => reject(req.error);
+  });
+}
+async function putPhoto(rid, blob, hid = selectedHouseId){
+  const db = await openPhotoDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('photos', 'readwrite');
+    tx.objectStore('photos').put(blob, housePhotoKey(rid, hid));
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function getPhoto(rid, hid = selectedHouseId){
+  try{
+    const db = await openPhotoDb();
+    return await new Promise((resolve, reject) => {
+      const r = db.transaction('photos', 'readonly').objectStore('photos').get(housePhotoKey(rid, hid));
+      r.onsuccess = () => resolve(r.result || null);
+      r.onerror = () => reject(r.error);
+    });
+  }catch{ return null; }
+}
+
+/* ============================================================================
+   2. FIREBASE BAĞLANTI, OKUMA, YAZMA & ÇEVRİMDIŞI KUYRUK
+   ============================================================================ */
+function loadScript(url){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = url; s.onload = resolve; s.onerror = () => reject(Error('Kütüphane yüklenemedi'));
+    document.head.appendChild(s);
+  });
+}
+
+async function rtdbRestGet(path){
+  const base = (fb.config?.databaseURL || readFbConfig().databaseURL || '').replace(/\/+$/, '');
+  if(!base) throw Error('databaseURL tanımlı değil');
+  const token = fb.user?.getIdToken ? await fb.user.getIdToken().catch(() => '') : '';
+  const url = `${base}/${path}.json` + (token ? `?auth=${encodeURIComponent(token)}` : '');
+  const res = await fetch(url, { cache:'no-store' });
+  if(!res.ok) throw Error(`HTTP ${res.status}`);
+  return await res.json();
+}
+async function rtdbRestPatch(path, payload){
+  const base = (fb.config?.databaseURL || readFbConfig().databaseURL || '').replace(/\/+$/, '');
+  if(!base) throw Error('databaseURL tanımlı değil');
+  const token = fb.user?.getIdToken ? await fb.user.getIdToken().catch(() => '') : '';
+  const url = `${base}/${path}.json` + (token ? `?auth=${encodeURIComponent(token)}` : '');
+  const res = await fetch(url, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+  if(!res.ok) throw Error(`HTTP ${res.status}`);
+  return await res.json();
+}
+async function readCloudNode(path){
+  if(fb.db){
+    try{
+      const snap = await Promise.race([fb.db.ref(path).once('value'), new Promise((_,rej) => setTimeout(() => rej(Error('Zaman aşımı')), 6500))]);
+      fb.mode = 'sdk';
+      return snap.val() || {};
+    }catch(e){ console.warn('SDK okuma yedek REST:', e); }
+  }
+  const data = await rtdbRestGet(path);
+  fb.mode = 'rest';
+  return data || {};
+}
+async function writeCloudNode(path, updates){
+  if(fb.db){
+    try{
+      await Promise.race([fb.db.ref(path).update(updates), new Promise((_,rej) => setTimeout(() => rej(Error('Yazma zaman aşımı')), 6500))]);
+      fb.mode = 'sdk';
+      return;
+    }catch(e){ console.warn('SDK yazma yedek REST:', e); }
+  }
+  for(const [k, v] of Object.entries(updates)){
+    if(k.includes('/')){
+      const parts = k.split('/'), sub = parts.slice(0,-1).join('/'), last = parts.at(-1);
+      await rtdbRestPatch(`${path}/${sub}`, { [last]: v });
+    } else {
+      await rtdbRestPatch(path, { [k]: v });
+    }
+  }
+  fb.mode = 'rest';
+}
+
+function updateCloudBadge(stateName, text){
+  const pill = document.getElementById('cloudPill');
+  const dot = document.getElementById('cloudDot');
+  const txt = document.getElementById('cloudPillText');
+  if(!pill || !dot || !txt) return;
+  txt.textContent = text;
+  if(stateName === 'ok'){ pill.className = 'pill green'; dot.className = 'dot ok'; }
+  else if(stateName === 'pending'){ pill.className = 'pill warn'; dot.className = 'dot pending'; }
+  else { pill.className = 'pill red'; dot.className = 'dot err'; }
+  const dbHint = document.getElementById('dbPathHint');
+  if(dbHint) dbHint.textContent = `Hedef veritabanı yolu: ${firebaseSharedPath()}/readings`;
+  const syncEl = document.getElementById('lastSyncTimePill');
+  if(syncEl) syncEl.textContent = 'Son eşitleme: ' + (lastSyncTime || '—');
+}
+
+async function initFirebase(force = false){
+  const c = readFbConfig();
+  fb.config = c;
+  if(navigator.onLine === false){
+    updateCloudBadge('err', 'Çevrimdışı');
+    return;
+  }
+  updateCloudBadge('pending', 'Bağlanıyor…');
+  try{
+    if(!fb.app || force){
+      try{
+        if(!window.firebase) await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+        if(!firebase.auth) await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+        if(!firebase.database) await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js');
+        const ex = (firebase.apps || []).find(a => a.name === 'GazAtlas-QuickReader');
+        fb.app = ex || firebase.initializeApp(c, 'GazAtlas-QuickReader');
+        fb.auth = fb.app.auth();
+        fb.db = fb.app.database();
+        await new Promise(resolve => {
+          let done = false;
+          const fin = () => { if(!done){ done = true; resolve(); } };
+          const t = setTimeout(fin, 3000);
+          const unsub = fb.auth.onAuthStateChanged(u => { clearTimeout(t); fb.user = u; try{ unsub(); }catch{} fin(); });
+        });
+        if(!fb.auth.currentUser){
+          try{
+            const cred = await Promise.race([fb.auth.signInAnonymously(), new Promise((_,rej) => setTimeout(() => rej(Error('Anonim zaman aşımı')), 3000))]);
+            fb.user = cred?.user || fb.auth.currentUser;
+          }catch(ae){ console.warn('Anonim oturum:', ae.message); }
+        }
+      }catch(sdkErr){
+        console.warn('SDK yüklenemedi, REST kullanılacak:', sdkErr.message);
+      }
+    }
+    fb.ready = true;
+    await pullCatalogAndAi();
+    await flushPendingQueue(true);
+    await loadHouseFromCloud(true);
+    attachLiveListener();
+  }catch(e){
+    fb.lastError = e.message;
+    fb.connected = false;
+    updateCloudBadge('err', 'Bağlantı hatası');
+    toast('Firebase bağlantı hatası: ' + e.message, true);
+  }
+}
+
+async function pullCatalogAndAi(){
+  if(!fb.ready || navigator.onLine === false) return;
+  try{
+    const cat = await readCloudNode(firebaseCatalogPath());
+    for(const [hid, h] of Object.entries(cat || {})){
+      if(/^(primary|h_[A-Za-z0-9_-]{8,60})$/.test(hid) && h && typeof h === 'object'){
+        const old = houseRegistry[hid];
+        if(!old || (h.updatedAt || '') >= (old.updatedAt || '')) houseRegistry[hid] = { ...h };
+      }
+    }
+    persistHouseRegistry();
+    renderHouseSelect();
+  }catch(e){ console.warn('Ev kataloğu:', e); }
+
+  try{
+    const local = readAiConfig();
+    const remote = await readCloudNode(firebaseAiConfigPath());
+    if(remote && typeof remote === 'object' && remote.apiKey){
+      if(!local.apiKey || (remote.updatedAt || '') > (local.updatedAt || '')){
+        saveAiConfigLocal({
+          apiKey: remote.apiKey,
+          model: remote.model || local.model,
+          autoRead: remote.autoRead !== false,
+          syncToCloud: true,
+          updatedAt: remote.updatedAt || nowIso()
+        });
+      }
+    } else if(local.apiKey && local.syncToCloud){
+      await writeCloudNode(firebaseAiConfigPath(), {
+        apiKey: local.apiKey, model: local.model, autoRead: local.autoRead, updatedAt: local.updatedAt || nowIso()
+      });
+    }
+  }catch(e){ console.warn('AI config çekme:', e); }
+}
+
+async function syncAiConfigToCloud(cfg){
+  if(!fb.ready || !cfg.syncToCloud || navigator.onLine === false) return false;
+  try{
+    await writeCloudNode(firebaseAiConfigPath(), {
+      apiKey: cfg.apiKey, model: cfg.model, autoRead: cfg.autoRead, updatedAt: cfg.updatedAt || nowIso()
+    });
+    return true;
+  }catch(e){ console.warn('AI bulut yazma:', e); return false; }
+}
+
+async function loadHouseFromCloud(silent = true){
+  if(navigator.onLine === false){
+    updateCloudBadge('err', 'Çevrimdışı');
+    return;
+  }
+  updateCloudBadge('pending', 'Okunuyor…');
+  try{
+    const data = await readCloudNode(firebaseSharedPath());
+    const tombstones = data?.tombstones?.readings || {};
+    const rawMap = data?.readings || {};
+    const list = [];
+    for(const [rid, r] of Object.entries(rawMap)){
+      if(!r || typeof r !== 'object' || r.id !== rid) continue;
+      if(r.deleted === true || tombstones[rid]) continue;
+      if(!Number.isFinite(+r.value) || typeof r.at !== 'string') continue;
+      list.push(r);
+    }
+    list.sort((a,b) => b.at.localeCompare(a.at));
+    remoteReadings = list;
+    remoteSettings = data?.settings || {};
+    remotePeriods = Object.values(data?.billingPeriods || {}).filter(p => p && !p.deleted);
+    fb.connected = true;
+    fb.lastError = '';
+    lastSyncTime = new Date().toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    updateCloudBadge('ok', `Bağlı · ${getSyncRoom()}`);
+    renderRecentList();
+    updateLiveDelta();
+    if(!silent) toast('✅ Veritabanı eşitlendi (' + remoteReadings.length + ' okuma).');
+  }catch(e){
+    fb.connected = false;
+    fb.lastError = e.message;
+    updateCloudBadge('err', 'Erişim hatası');
+    if(!silent) toast('Veritabanı okunamadı: ' + e.message, true);
+  }
+}
+
+function attachLiveListener(){
+  if(fb.unwatch){ fb.unwatch(); fb.unwatch = null; }
+  if(!fb.db) return;
+  const ref = fb.db.ref(firebaseSharedPath() + '/readings');
+  const handler = () => {
+    clearTimeout(fb._watchTimer);
+    fb._watchTimer = setTimeout(() => loadHouseFromCloud(true), 600);
+  };
+  ref.on('value', handler);
+  fb.unwatch = () => { try{ ref.off('value', handler); }catch{} };
+}
+
+/* --- Çevrimdışı Bekleyen Kuyruk --- */
+function getPendingQueue(){
+  try{ return JSON.parse(localStorage.getItem(PENDING_QUEUE_KEY) || '[]') || []; }catch{ return []; }
+}
+function setPendingQueue(arr){
+  safeSet(PENDING_QUEUE_KEY, JSON.stringify(arr));
+  renderPendingBanner();
+}
+function renderPendingBanner(){
+  const q = getPendingQueue(), box = document.getElementById('pendingQueueBanner'), txt = document.getElementById('pendingQueueText');
+  if(!box || !txt) return;
+  if(q.length){
+    box.style.display = 'block';
+    txt.textContent = `⏳ Çevrimdışı kuyrukta ${q.length} adet gönderilmeyi bekleyen okuma var.`;
+  } else {
+    box.style.display = 'none';
+  }
+}
+async function flushPendingQueue(silent = false){
+  const q = getPendingQueue();
+  if(!q.length || navigator.onLine === false) return;
+  const remain = [];
+  let sent = 0;
+  for(const item of q){
+    try{
+      const path = firebaseSharedPath(item.houseId);
+      if(item.kind === 'delete'){
+        await writeCloudNode(path, {
+          [`tombstones/readings/${item.record.id}`]: item.record.deletedAt,
+          [`readings/${item.record.id}`]: item.record
+        });
+      } else {
+        await writeCloudNode(path, { [`readings/${item.record.id}`]: item.record });
+      }
+      sent++;
+    }catch(e){
+      remain.push(item);
+    }
+  }
+  setPendingQueue(remain);
+  if(sent > 0){
+    await loadHouseFromCloud(true);
+    if(!silent) toast(`✅ Bekleyen ${sent} kayıt Firebase veritabanına gönderildi.`);
+  }
+}
+
+/* ============================================================================
+   3. FOTOĞRAF, EXIF, OTOMATİK KIRPMA, GEMINI VISION AI & TESSERACT YEDEK
+   ============================================================================ */
+function fileToDataURL(file){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+async function jpegCompress(file, max = 1600, quality = 0.86){
+  const uri = await fileToDataURL(file), img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = uri; });
+  const scale = Math.min(1, max / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return await new Promise(res => cv.toBlob(b => res(b || file), 'image/jpeg', quality));
+}
+
+async function makeCloudPhotoThumb(blob, max = 540, quality = 0.64){
+  try{
+    const uri = await fileToDataURL(blob), img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = uri; });
+    let curMax = max, curQ = quality, out = '';
+    for(let attempt = 0; attempt < 3; attempt++){
+      const scale = Math.min(1, curMax / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      out = cv.toDataURL('image/jpeg', curQ);
+      if(out.length <= 420000) return out;
+      curMax = Math.round(curMax * 0.72);
+      curQ = Math.max(0.4, curQ - 0.12);
+    }
+    return out.length <= 440000 ? out : '';
+  }catch(e){ console.warn('Thumb:', e); return ''; }
+}
+
+async function extractExifDate(file){
+  try{
+    const buffer = await file.slice(0, 150000).arrayBuffer(), v = new DataView(buffer);
+    let p = 2;
+    const s8 = (o, n) => String.fromCharCode(...new Uint8Array(buffer, o, n));
+    function exifIFD(base, start, little){
+      const g16 = o => v.getUint16(o, little), g32 = o => v.getUint32(o, little);
+      const c = g16(base + start);
+      for(let i = 0; i < c && i < 100; i++){
+        const e = base + start + 2 + i * 12;
+        if(e + 12 > v.byteLength) break;
+        const tag = g16(e), type = g16(e + 2), count = g32(e + 4);
+        const ofs = count * (type === 3 ? 2 : type === 4 ? 4 : 1) <= 4 ? e + 8 : base + g32(e + 8);
+        if(tag === 0x9003 || tag === 0x0132){
+          if(ofs + 19 <= v.byteLength){
+            const txt = s8(ofs, 19);
+            if(/^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}/.test(txt)){
+              return txt.replace(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}).*/, '$1-$2-$3T$4:$5');
+            }
+          }
+        }
+        if(tag === 0x8769 && type === 4){
+          const found = exifIFD(base, g32(e + 8), little);
+          if(found) return found;
+        }
+      }
+      return '';
+    }
+    while(p + 4 < v.byteLength){
+      if(v.getUint8(p) !== 255) break;
+      const mark = v.getUint8(p + 1);
+      if(mark === 0xda) break;
+      const n = v.getUint16(p + 2, false);
+      if(mark === 0xe1 && s8(p + 4, 4) === 'Exif'){
+        const base = p + 10;
+        if(base + 8 > v.byteLength) break;
+        const little = s8(base, 2) === 'II';
+        const res = exifIFD(base, v.getUint32(base + 4, little), little);
+        if(res) return res;
+      }
+      p += n + 2;
+    }
+  }catch(e){}
+  return '';
+}
+
+function showPhotoBlob(blob){
+  if(photoOriginalUrl && photoOriginalUrl.startsWith('blob:')) URL.revokeObjectURL(photoOriginalUrl);
+  photoOriginalUrl = URL.createObjectURL(blob);
+  return showPhotoSrc(photoOriginalUrl);
+}
+function showPhotoSrc(src){
+  const img = document.getElementById('readingImage');
+  const empty = document.querySelector('#photoStage .photoEmpty');
+  img.style.display = 'block';
+  if(empty) empty.style.display = 'none';
+  return new Promise((resolve, reject) => {
+    img.onload = () => { updateCrop(); resolve(); };
+    img.onerror = () => reject(Error('Fotoğraf açılamadı'));
+    img.src = src;
+    if(img.complete && img.naturalWidth){ updateCrop(); resolve(); }
+  });
+}
+function updateCrop(){
+  const img = document.getElementById('readingImage'), box = document.getElementById('cropOverlay'), stage = document.getElementById('photoStage');
+  if(!img || !box || !img.complete || !img.naturalWidth || img.style.display === 'none') return;
+  const r = img.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  box.style.display = 'block';
+  box.style.left = (r.left - sr.left + photoCrop.x * r.width) + 'px';
+  box.style.top = (r.top - sr.top + photoCrop.y * r.height) + 'px';
+  box.style.width = (photoCrop.w * r.width) + 'px';
+  box.style.height = (photoCrop.h * r.height) + 'px';
+}
+
+function getFullImagePixels(image){
+  const W0 = image.naturalWidth, H0 = image.naturalHeight, cv = document.createElement('canvas');
+  cv.width = W0; cv.height = H0;
+  const ctx = cv.getContext('2d', { willReadFrequently:true });
+  ctx.drawImage(image, 0, 0, W0, H0);
+  return { W0, H0, data:ctx.getImageData(0, 0, W0, H0).data };
+}
+
+function autoDetectMeterCrop(image){
+  try{
+    const { W0, H0, data } = getFullImagePixels(image), W = 144, H = 256;
+    const iR = new Float64Array((W+1)*(H+1)), iG = new Float64Array((W+1)*(H+1)), iCh = new Float64Array((W+1)*(H+1)), iRed = new Float64Array((W+1)*(H+1));
+    for(let y = 0; y < H; y++){
+      const y0 = Math.floor(y * H0 / H), row = (y+1)*(W+1), prev = y*(W+1);
+      let rS = 0, gS = 0, cS = 0, dS = 0;
+      for(let x = 0; x < W; x++){
+        const x0 = Math.floor(x * W0 / W), idx = (y0 * W0 + x0) * 4, r = data[idx], g = data[idx+1];
+        rS += r; gS += g; cS += Math.abs(r-g); dS += (r-g);
+        iR[row+x+1] = iR[prev+x+1] + rS; iG[row+x+1] = iG[prev+x+1] + gS;
+        iCh[row+x+1] = iCh[prev+x+1] + cS; iRed[row+x+1] = iRed[prev+x+1] + dS;
+      }
+    }
+    const bm = (p,x0,y0,x1,y1) => (p[y1*(W+1)+x1] - p[y0*(W+1)+x1] - p[y1*(W+1)+x0] + p[y0*(W+1)+x0]) / Math.max(1,(x1-x0)*(y1-y0));
+    let best = -1e9, bx = .18, by = .36, bw = .44, bh = .05;
+    for(const hh of [8,9,10,11]) for(let ww = 44; ww < 76; ww += 2){
+      const sp = Math.floor(ww * .615);
+      for(let y = Math.floor(H*.22); y < Math.floor(H*.58); y++) for(let x = Math.floor(W*.10); x < Math.floor(W*.54); x++){
+        if(x+ww+4 >= W || y+hh+6 >= H) continue;
+        const ld = 180 - .5*(bm(iR,x,y,x+sp,y+hh) + bm(iG,x,y,x+sp,y+hh));
+        const lc = bm(iCh,x,y,x+sp,y+hh), rr = bm(iRed,x+sp,y,x+ww,y+hh);
+        const ag = bm(iG,x,y-5,x+ww,y-1), bg = bm(iG,x,y+hh+1,x+ww,y+hh+5);
+        const sc = ld*1.6 - lc*2.2 + rr*2.5 + (ag+bg)*.9;
+        if(sc > best){ best = sc; bx = x/W; by = y/H; bw = ww/W; bh = hh/H; }
+      }
+    }
+    return { x:bx, y:by, w:bw, h:bh };
+  }catch{ return null; }
+}
+
+function meterOCRRegions(img, area){
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const x0 = Math.max(0, Math.min(W-10, Math.round(area.x * W))), y0 = Math.max(0, Math.min(H-10, Math.round(area.y * H)));
+  const w = Math.min(W-x0, Math.max(30, Math.round(area.w * W))), h = Math.min(H-y0, Math.max(16, Math.round(area.h * H)));
+  const probe = document.createElement('canvas'); probe.width = w; probe.height = h;
+  const pc = probe.getContext('2d', { willReadFrequently:true });
+  pc.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+  const pix = pc.getImageData(0, 0, w, h).data, score = [];
+  for(let x = 0; x < w; x++){
+    let red = 0, seen = 0;
+    for(let y = Math.floor(h*.22); y < Math.ceil(h*.78); y += Math.max(1, Math.floor(h/32))){
+      const i = (y*w + x)*4, r = pix[i], g = pix[i+1], b = pix[i+2];
+      if(r - g > 23 && r - b > 12 && r > g * 1.20) red++;
+      seen++;
+    }
+    score.push(red / Math.max(1, seen));
+  }
+  let best = null, run = -1;
+  for(let x = Math.floor(w*.45); x < w; x++){
+    const hot = (score[x-2]||0) + (score[x-1]||0) + score[x] + (score[x+1]||0) + (score[x+2]||0) > .9;
+    if(hot && run < 0) run = x;
+    if((!hot || x === w-1) && run >= 0){
+      const e = hot ? x+1 : x;
+      if(e - run > w*.16 && (!best || e - run > best.end - best.start)) best = { start:run, end:e };
+      run = -1;
+    }
+  }
+  const split = best ? Math.round(best.start) : Math.round(w*.615), redEnd = best ? Math.round(best.end) : w;
+  const top = Math.round(h*.08), bottom = Math.round(h*.94);
+  return {
+    black: { x:x0 + Math.round(w*.015), y:y0 + top, w:Math.max(15, split - Math.round(w*.03)), h:Math.max(10, bottom - top) },
+    red:   { x:x0 + split + Math.round(w*.012), y:y0 + top, w:Math.max(15, redEnd - split - Math.round(w*.02)), h:Math.max(10, bottom - top) }
+  };
+}
+
+function meterOriginalPreview(img, r){
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(80, Math.round(r.w * 2));
+  cv.height = Math.max(36, Math.round(r.h * 2));
+  cv.getContext('2d').drawImage(img, r.x, r.y, r.w, r.h, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/png');
+}
+
+function imageToBase64Jpeg(img, maxDim = 1600, quality = 0.88, cropBox = null){
+  const W0 = img.naturalWidth, H0 = img.naturalHeight;
+  let sx = 0, sy = 0, sw = W0, sh = H0;
+  if(cropBox){
+    sx = Math.max(0, Math.round(cropBox.x * W0));
+    sy = Math.max(0, Math.round(cropBox.y * H0));
+    sw = Math.min(W0 - sx, Math.max(24, Math.round(cropBox.w * W0)));
+    sh = Math.min(H0 - sy, Math.max(14, Math.round(cropBox.h * H0)));
+  }
+  const scale = cropBox ? Math.min(3, Math.max(1, 900 / Math.max(sw, sh))) : Math.min(1, maxDim / Math.max(sw, sh));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(sw * scale));
+  cv.height = Math.max(1, Math.round(sh * scale));
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', quality).split(',')[1];
+}
+
+function parseGeminiJson(text){
+  const clean = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  try{ return JSON.parse(clean); }catch{}
+  const m = clean.match(/\{[\s\S]*\}/);
+  if(m){ try{ return JSON.parse(m[0]); }catch{} }
+  throw Error('Yapay zekâ JSON yanıtı çözümlenemedi.');
+}
+
+function normalizeDigits(val, len){
+  const d = String(val ?? '').replace(/\D/g, '');
+  if(!d) return '';
+  if(d.length === len) return d;
+  if(len === 5 && d.length < 5) return d.padStart(5, '0');
+  if(len === 3 && d.length < 3) return d.padEnd(3, '0');
+  return d.slice(0, len);
+}
+
+async function callGeminiVision(apiKey, preferredModel, parts){
+  const chain = [preferredModel, ...GEMINI_FALLBACK_MODELS.filter(m => m !== preferredModel)];
+  let lastErr = null;
+  for(const model of chain){
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({
+        contents:[{ parts }],
+        generationConfig:{
+          temperature:0,
+          maxOutputTokens:2048,
+          responseMimeType:'application/json',
+          responseSchema:{
+            type:'OBJECT',
+            properties:{
+              meter_visible:{ type:'BOOLEAN' },
+              black5:{ type:'STRING' },
+              red3:{ type:'STRING' },
+              confidence:{ type:'INTEGER' },
+              rolling_digit_warning:{ type:'BOOLEAN' },
+              register_box:{ type:'ARRAY', items:{ type:'INTEGER' } },
+              notes:{ type:'STRING' }
+            },
+            required:['meter_visible','black5','red3','confidence','rolling_digit_warning','notes']
+          }
+        }
+      })
+    });
+    const json = await res.json().catch(() => ({}));
+    if(res.ok){
+      const txt = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+      const parsed = parseGeminiJson(txt);
+      parsed._model = model;
+      return parsed;
+    }
+    const msg = json?.error?.message || ('HTTP ' + res.status);
+    lastErr = new Error(`[${model}] ${msg}`);
+    if(res.status !== 404) throw lastErr;
+  }
+  throw lastErr || Error('Gemini modeli yanıt vermedi.');
+}
+
+function latestRefReading(){
+  const list = remoteReadings.filter(r => !editingRecord || r.id !== editingRecord.id);
+  if(list.length) return { value:+list[0].value, at:list[0].at, label:'Son okuma' };
+  const base = remoteSettings?.baseIndex !== '' && remoteSettings?.baseIndex != null ? parseVal(remoteSettings.baseIndex) : NaN;
+  if(Number.isFinite(base)) return { value:base, at:(remoteSettings.start || '') + 'T' + (remoteSettings.startTime || '00:00'), label:'Dönem başlangıcı' };
+  return null;
+}
+
+function updateAiSanity(b5, r3, aiRes = null){
+  const meta = document.getElementById('aiMetaRow');
+  const box = document.getElementById('aiSanityBox');
+  if(meta && aiRes){
+    const conf = Math.max(0, Math.min(100, Number(aiRes.confidence) || 0));
+    const cls = conf >= 88 ? 'green' : conf >= 70 ? 'warn' : 'red';
+    meta.innerHTML = `<span class="pill ${cls}">✨ AI Güven: %${conf}</span><span class="pill">${esc(aiRes._model || 'Gemini')}</span>` +
+      (aiRes.rolling_digit_warning ? `<span class="pill warn">⚠️ Yarım dönen hane</span>` : '');
+    meta.style.display = 'flex';
+  }
+  if(!box) return;
+  if(!/^\d{5}$/.test(b5) || !/^\d{3}$/.test(r3)){ box.style.display = 'none'; return; }
+  const val = Number(b5 + '.' + r3), ref = latestRefReading();
+  const lines = [];
+  let warn = !!aiRes?.rolling_digit_warning;
+  if(aiRes?.notes) lines.push('🤖 ' + aiRes.notes);
+  if(ref){
+    const diff = val - ref.value;
+    if(diff < -0.001){
+      warn = true;
+      lines.push(`⚠️ Dikkat: Okunan değer (${fmtNumber(val,3)} m³), ${ref.label.toLowerCase()} (${fmtNumber(ref.value,3)} m³) değerinden küçük! Siyah haneleri tekrar kontrol edin.`);
+    } else if(diff > 250){
+      warn = true;
+      lines.push(`⚠️ ${ref.label} (${fmtNumber(ref.value,3)} m³) ile fark +${fmtNumber(diff,3)} m³ (olağandışı yüksek).`);
+    } else {
+      lines.push(`✅ ${ref.label}: ${fmtNumber(ref.value,3)} m³ → Fark: +${fmtNumber(diff,3)} m³`);
+    }
+  }
+  if(lines.length){
+    box.className = 'notice ' + (warn ? 'warn' : 'ok');
+    box.innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+async function runAiOCR(){
+  const img = document.getElementById('readingImage');
+  const status = document.getElementById('ocrStatus');
+  const aiBtn = document.getElementById('aiOcrRun');
+  const ocrBtn = document.getElementById('ocrRun');
+  if(!img?.naturalWidth || img.style.display === 'none') return toast('Önce sayaç fotoğrafı çekin veya seçin.', true);
+  const cfg = readAiConfig();
+  if(!cfg.apiKey){
+    document.getElementById('aiQuickBox').style.display = 'block';
+    document.getElementById('aiQuickKeyInput').focus();
+    status.textContent = '🔑 AI okuma için Gemini API Key girin veya Çevrimdışı OCR kullanın.';
+    return toast('Gemini API Key gerekli; aşağıya yapıştırıp kaydedebilirsiniz.', true);
+  }
+  if(aiBtn.disabled) return;
+  document.getElementById('ocrReview').style.display = 'block';
+  document.getElementById('ocrTransferNotice').style.display = 'none';
+  aiBtn.disabled = true; ocrBtn.disabled = true;
+  try{
+    status.textContent = '✨ Gemini Vision sayaç tamburunu okuyor…';
+    const fullB64 = imageToBase64Jpeg(img, 1600, 0.88, null);
+    const promptText = [
+      'Sen doğal gaz sayacı (İGDAŞ / mekanik diyaframlı sayaç) endeks okuma uzmanısın.',
+      'Fotoğraftaki mekanik sayaç numaratör tamburunu dikkatle oku.',
+      '1. Solda SİYAH zeminli 5 tam sayı hanesi (m³), sağda KIRMIZI çerçeveli/zeminli 3 ondalık hane vardır (toplam 8 rakam: XXXXX,XXX).',
+      '2. Seri numarası, barkod, G4, Qmax, m³, yıl ve diğer yazıları KESİNLİKLE YOKSAY; yalnızca dönen 8 mekanik rakamı oku.',
+      '3. Baştaki sıfırları koru: black5 tam 5 rakam (örn. "01071"), red3 tam 3 rakam (örn. "245").',
+      '4. Herhangi bir rakam (özellikle en sağdaki kırmızı hane) yarı dönmüş durumdaysa pencerede daha baskın olan rakamı yaz ve rolling_digit_warning=true yap, notes alanına Türkçe yaz.',
+      '5. register_box alanına 8 rakamlı mekanik numaratör penceresinin sıkı koordinatlarını [ymin, xmin, ymax, xmax] olarak 0..1000 ölçeğinde döndür.',
+      '6. Sayaç görünmüyorsa meter_visible=false, black5="", red3="" döndür.'
+    ].join('\n');
+    const parts = [{ text:promptText }, { inline_data:{ mime_type:'image/jpeg', data:fullB64 } }];
+    if(userManualCrop && photoCrop.w >= 0.08 && photoCrop.h >= 0.02){
+      parts.push({ text:'İkinci görsel kullanıcının işaretlediği yakınlaştırılmış numaratör alanıdır. İki görseli birlikte değerlendir; 2. görsel yanlışsa 1. tam fotoğraftaki sayacı oku.' });
+      parts.push({ inline_data:{ mime_type:'image/jpeg', data:imageToBase64Jpeg(img, 1200, 0.90, photoCrop) } });
+    }
+    const res = await callGeminiVision(cfg.apiKey, cfg.model, parts);
+
+    if(Array.isArray(res.register_box) && res.register_box.length === 4){
+      const [ry0, rx0, ry1, rx1] = res.register_box.map(Number);
+      if([ry0, rx0, ry1, rx1].every(Number.isFinite) && rx1 > rx0 + 20 && ry1 > ry0 + 8 && rx1 <= 1005 && ry1 <= 1005){
+        const px = (rx1 - rx0) * 0.03, py = (ry1 - ry0) * 0.12;
+        photoCrop = { x:Math.max(0,(rx0-px)/1000), y:Math.max(0,(ry0-py)/1000), w:Math.min(1,(rx1-rx0+px*2)/1000), h:Math.min(1,(ry1-ry0+py*2)/1000) };
+        updateCrop();
+      }
+    }
+    const reg = meterOCRRegions(img, photoCrop);
+    for(const [k, r] of [['Black', reg.black], ['Red', reg.red]]){
+      const el = document.getElementById('ocrView' + k);
+      el.src = meterOriginalPreview(img, r); el.style.display = 'block';
+    }
+
+    if(!res.meter_visible){
+      document.getElementById('ocrInteger').value = '';
+      document.getElementById('ocrDecimal').value = '';
+      status.textContent = '⚠️ Fotoğrafta sayaç numaratörü bulunamadı.';
+      document.getElementById('ocrReviewMessage').textContent = res.notes || 'Sayacı daha net ve yakından çekin.';
+      updateAiSanity('', '', res);
+      return;
+    }
+
+    const b5 = normalizeDigits(res.black5, 5), r3 = normalizeDigits(res.red3, 3);
+    document.getElementById('ocrInteger').value = b5;
+    document.getElementById('ocrDecimal').value = r3;
+    const conf = Math.max(0, Math.min(100, Number(res.confidence) || 0));
+    if(/^\d{5}$/.test(b5) && /^\d{3}$/.test(r3)){
+      const formatted = fmtNumber(Number(b5 + '.' + r3), 3);
+      status.textContent = `✨ Gemini AI okudu: ${b5},${r3} m³ (%${conf} güven) — Onay bekleniyor`;
+      document.getElementById('ocrReviewMessage').textContent = (conf < 85 || res.rolling_digit_warning)
+        ? 'Parlama veya yarım dönen hane olabilir. Büyütülmüş görüntülerden kontrol edip aktarın.'
+        : 'Rakamları büyütülmüş görsellerle karşılaştırıp “Kontrol Ettim, Endekse Aktar” düğmesine basın.';
+      document.getElementById('ocrAccept').textContent = `✅ Onayla ve Endekse Aktar (${formatted} m³)`;
+      updateAiSanity(b5, r3, res);
+    } else {
+      status.textContent = '⚠️ AI bazı haneleri okuyamadı — elle tamamlayın.';
+      updateAiSanity(b5, r3, res);
+    }
+  }catch(err){
+    status.textContent = '⚠️ Gemini AI hatası: ' + (err?.message || 'Okunamadı');
+    toast('Gemini AI hatası: ' + (err?.message || 'Okunamadı'), true);
+  }finally{
+    aiBtn.disabled = false; ocrBtn.disabled = false;
+  }
+}
+
+/* --- Yedek Çevrimdışı Tesseract OCR --- */
+function meterOCRCanvas(img, region, mode = 'soft'){
+  const cv = document.createElement('canvas'), scale = Math.min(5, Math.max(2.5, 720 / Math.max(110, region.w)));
+  cv.width = Math.max(180, Math.round(region.w * scale)); cv.height = Math.max(70, Math.round(region.h * scale));
+  const c = cv.getContext('2d', { willReadFrequently:true });
+  c.drawImage(img, region.x, region.y, region.w, region.h, 0, 0, cv.width, cv.height);
+  const data = c.getImageData(0, 0, cv.width, cv.height), arr = data.data, lum = new Uint8Array(cv.width*cv.height), hist = new Uint32Array(256);
+  for(let i = 0, j = 0; i < arr.length; i += 4, j++){ const v = Math.min(255, Math.round(.24*arr[i] + .62*arr[i+1] + .14*arr[i+2])); lum[j] = v; hist[v]++; }
+  const pct = t => { let s = 0; for(let k = 0; k < 256; k++){ s += hist[k]; if(s >= lum.length * t) return k; } return 255; };
+  const low = pct(.12), high = pct(.88), range = Math.max(25, high - low), thr = low + range * .53;
+  for(let i = 0, j = 0; i < arr.length; i += 4, j++){
+    const v = mode === 'binary' ? (lum[j] > thr ? 0 : 255) : Math.round(255 - 255 * Math.max(0, Math.min(1, (lum[j] - low) / range)));
+    arr[i] = arr[i+1] = arr[i+2] = v; arr[i+3] = 255;
+  }
+  c.putImageData(data, 0, 0);
+  return cv;
+}
+async function runOfflineOCR(){
+  const img = document.getElementById('readingImage'), status = document.getElementById('ocrStatus'), btn = document.getElementById('ocrRun'), aiBtn = document.getElementById('aiOcrRun');
+  if(!img?.naturalWidth || img.style.display === 'none') return toast('Önce sayaç fotoğrafı seçin.', true);
+  if(btn.disabled) return;
+  document.getElementById('ocrReview').style.display = 'block';
+  document.getElementById('aiMetaRow').style.display = 'none';
+  btn.disabled = true; aiBtn.disabled = true;
+  try{
+    status.textContent = '⏳ Çevrimdışı OCR çalışıyor…';
+    const reg = meterOCRRegions(img, photoCrop);
+    for(const [k, r] of [['Black', reg.black], ['Red', reg.red]]){
+      const el = document.getElementById('ocrView' + k);
+      el.src = meterOriginalPreview(img, r); el.style.display = 'block';
+    }
+    if(!window.Tesseract){
+      try{ await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'); }
+      catch{ await loadScript('https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js'); }
+    }
+    if(!ocrWorker) ocrWorker = await Tesseract.createWorker('eng', 1);
+    await ocrWorker.setParameters({ tessedit_char_whitelist:'0123456789', tessedit_pageseg_mode:'7' });
+    const readPart = async (r, count) => {
+      let best = { digits:'', conf:0 };
+      for(const mode of ['soft', 'binary']){
+        const out = await ocrWorker.recognize(meterOCRCanvas(img, r, mode));
+        const d = String(out?.data?.text || '').replace(/\D/g, ''), conf = Number(out?.data?.confidence) || 0;
+        if(d.length === count && conf >= best.conf) best = { digits:d, conf };
+      }
+      return best;
+    };
+    const a = await readPart(reg.black, 5), b = await readPart(reg.red, 3);
+    document.getElementById('ocrInteger').value = a.digits;
+    document.getElementById('ocrDecimal').value = b.digits;
+    if(a.digits && b.digits){
+      status.textContent = `🔎 Çevrimdışı OCR önerisi: ${a.digits},${b.digits} m³ — Mutlaka doğrulayın`;
+      updateAiSanity(a.digits, b.digits, null);
+    } else {
+      status.textContent = '⚠️ Çevrimdışı OCR okuyamadı — AI (Gemini) veya elle giriş kullanın.';
+    }
+  }catch(e){
+    status.textContent = '⚠️ Çevrimdışı OCR hatası: ' + e.message;
+  }finally{ btn.disabled = false; aiBtn.disabled = false; }
+}
+
+/* ============================================================================
+   4. FORM ETKİLEŞİMLERİ, DOĞRULAMA & VERİTABANINA KAYIT
+   ============================================================================ */
+async function handlePhotoFile(file){
+  if(!file) return;
+  if(!file.type.startsWith('image/')) return toast('Lütfen görsel dosyası seçin.', true);
+  const exif = await extractExifDate(file);
+  try{
+    photoBlob = await jpegCompress(file, 1600, 0.86);
+    userManualCrop = false;
+    await showPhotoBlob(photoBlob);
+    const dEl = document.getElementById('r-date'), tEl = document.getElementById('r-time'), hint = document.getElementById('photoDateHint');
+    if(exif){
+      dEl.value = exif.slice(0, 10); dEl._trSync?.();
+      tEl.value = exif.slice(11, 16);
+      hint.textContent = '✅ Fotoğraf EXIF çekim tarihi okundu: ' + formatShortDT(exif);
+    } else if(file.lastModified && new Date(file.lastModified).getFullYear() >= 2015){
+      const m = new Date(file.lastModified);
+      dEl.value = localDay(m); dEl._trSync?.();
+      tEl.value = localTime(m);
+      hint.textContent = '⚠️ EXIF bulunamadı; dosya tarihinden alındı. Doğrulayın.';
+    } else {
+      hint.textContent = '⚠️ EXIF bulunamadı; tarih ve saati kontrol edin.';
+    }
+    const imgEl = document.getElementById('readingImage');
+    const det = autoDetectMeterCrop(imgEl);
+    if(det){ photoCrop = det; updateCrop(); }
+    const cfg = readAiConfig();
+    if(cfg.apiKey && cfg.autoRead){
+      runAiOCR();
+    } else {
+      document.getElementById('ocrStatus').textContent = cfg.apiKey
+        ? 'Fotoğraf hazır; “✨ AI (Gemini) ile Endeksi Oku” düğmesine basın.'
+        : 'Fotoğraf hazır; “🔑 API Key” ile Gemini ekleyin veya “🔍 Çevrimdışı OCR” deneyin.';
+    }
+    updateLiveDelta();
+  }catch(e){
+    toast('Fotoğraf açılamadı: ' + e.message, true);
+  }
+}
+
+function updateDigitPreview(){
+  const v = parseMeterIndex(document.getElementById('r-value').value);
+  const el = document.getElementById('digitsPreview');
+  const n = Number.isFinite(v) && v >= 0 ? Math.floor(v).toString().padStart(5, '0').slice(-5) : '00000';
+  const dec = Number.isFinite(v) && v >= 0 ? String(Math.round((v - Math.floor(v)) * 1000)).padStart(3, '0') : '000';
+  el.innerHTML = `${n}<span>,${dec}</span>`;
+  updateLiveDelta();
+}
+
+function updateLiveDelta(){
+  const box = document.getElementById('liveDeltaBox');
+  const d = document.getElementById('r-date').value, t = document.getElementById('r-time').value;
+  const val = parseMeterIndex(document.getElementById('r-value').value);
+  if(!d || !t || !Number.isFinite(val) || val < 0){ box.style.display = 'none'; return; }
+  const at = `${d}T${t}`;
+  const others = remoteReadings.filter(r => !editingRecord || r.id !== editingRecord.id);
+  const prev = others.filter(r => r.at < at).sort((a,b) => b.at.localeCompare(a.at))[0] || null;
+  const next = others.filter(r => r.at > at).sort((a,b) => a.at.localeCompare(b.at))[0] || null;
+  const baseVal = remoteSettings?.baseIndex !== '' && remoteSettings?.baseIndex != null ? parseVal(remoteSettings.baseIndex) : NaN;
+  const baseAt = remoteSettings?.start ? `${remoteSettings.start}T${remoteSettings.startTime || '00:00'}` : '';
+
+  const ref = prev || (Number.isFinite(baseVal) && baseAt && baseAt <= at ? { value:baseVal, at:baseAt, _isBase:true } : null);
+  const msgs = [];
+  let cls = 'ok';
+  if(ref){
+    const diff = val - (+ref.value);
+    const hours = Math.max(0, (parseLocalMs(at) - parseLocalMs(ref.at)) / 3600000);
+    if(diff < -0.0005){
+      cls = 'error';
+      msgs.push(`❌ Kronoloji hatası: Endeks önceki ${ref._isBase ? 'dönem başlangıcından' : 'okumadan'} (${fmtNumber(ref.value,3)} m³ · ${formatShortDT(ref.at)}) daha küçük!`);
+    } else {
+      const rate = hours > 0.1 ? ` · Hız: ${fmtNumber(diff / (hours / 24), 2)} m³/gün (${fmtNumber(diff / hours, 3)} m³/saat)` : '';
+      msgs.push(`📊 Önceki ${ref._isBase ? 'başlangıçtan' : 'okumadan'} bu yana: <b>+${fmtNumber(diff, 3)} m³</b> (${fmtNumber(hours, 1)} saat${rate})`);
+    }
+  }
+  if(next && val > +next.value + 0.0005){
+    cls = 'error';
+    msgs.push(`❌ Kronoloji hatası: Endeks sonraki okumadan (${fmtNumber(next.value,3)} m³ · ${formatShortDT(next.at)}) büyük!`);
+  }
+  if(msgs.length){
+    box.className = 'notice ' + cls;
+    box.innerHTML = msgs.join('<br>');
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+async function saveReadingToDb(){
+  const dateEl = document.getElementById('r-date'), timeEl = document.getElementById('r-time'), valEl = document.getElementById('r-value');
+  const d = dateEl.value, t = timeEl.value, index = parseMeterIndex(valEl.value), note = document.getElementById('r-note').value.trim();
+  if(!d || !validIsoDate(d) || !t || !Number.isFinite(index) || index < 0){
+    return toast('Geçerli tarih (GG.AA.YYYY), saat ve sayaç endeksi girin.', true);
+  }
+  const at = `${d}T${t}`;
+  const others = remoteReadings.filter(r => !editingRecord || r.id !== editingRecord.id);
+  const prev = others.filter(r => r.at < at).sort((a,b) => b.at.localeCompare(a.at))[0];
+  const next = others.filter(r => r.at > at).sort((a,b) => a.at.localeCompare(b.at))[0];
+  const base = remoteSettings?.baseIndex !== '' && remoteSettings?.baseIndex != null ? parseVal(remoteSettings.baseIndex) : NaN;
+  if((prev && index < +prev.value - 0.0001) || (next && index > +next.value + 0.0001) || (!prev && remoteSettings?.start && d >= remoteSettings.start && Number.isFinite(base) && index < base - 0.0001)){
+    return toast('Endeks kronolojide önceki okumadan küçük veya sonraki okumadan büyük! Tarih/endeksi kontrol edin.', true);
+  }
+
+  const btn = document.getElementById('saveReadingBtn');
+  btn.disabled = true;
+  const origLabel = btn.textContent;
+  btn.textContent = '⏳ Veritabanına yazılıyor…';
+  try{
+    const record = {
+      id: editingRecord?.id || idGen(),
+      at,
+      value: Math.round(index * 1000) / 1000,
+      note,
+      photo: !!(photoBlob || editingRecord?.photo || editingRecord?.photoData || editingRecord?.photoUrl),
+      photoUrl: editingRecord?.photoUrl || '',
+      photoData: editingRecord?.photoData || '',
+      updatedAt: nowIso(),
+      deleted: false
+    };
+    if(photoBlob){
+      try{ await putPhoto(record.id, photoBlob, selectedHouseId); record.photo = true; }catch(pe){ console.warn('Yerel IDB fotoğraf:', pe); }
+      const thumb = await makeCloudPhotoThumb(photoBlob, 540, 0.64);
+      if(thumb){
+        record.photoData = thumb;
+        record.photo = true;
+        if(record.photoUrl && record.photoUrl.startsWith('data:')) record.photoUrl = '';
+      }
+    }
+
+    if(navigator.onLine === false){
+      const q = getPendingQueue();
+      q.push({ kind:'upsert', houseId:selectedHouseId, record });
+      setPendingQueue(q);
+      resetForm();
+      toast('📴 İnternet yok — kayıt çevrimdışı kuyruğa alındı; bağlantı gelince otomatik gönderilecek.', true);
+      return;
+    }
+
+    if(!fb.ready) await initFirebase();
+    await writeCloudNode(firebaseSharedPath(), { [`readings/${record.id}`]: record });
+    lastSyncTime = new Date().toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    updateCloudBadge('ok', `Bağlı · ${getSyncRoom()}`);
+    toast(`✅ ${fmtNumber(record.value,3)} m³ doğrudan Firebase veritabanına kaydedildi!`);
+    resetForm();
+    await loadHouseFromCloud(true);
+  }catch(err){
+    console.error('Kayıt hatası:', err);
+    toast('Buluta yazılamadı (' + err.message + '). Kayıt çevrimdışı kuyruğa alınsın mı? Tekrar deneyebilirsiniz.', true);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = editingRecord ? '💾 Değişikliği Güncelle' : '💾 Endeksi Veritabanına Kaydet';
+  }
+}
+
+function resetForm(){
+  editingRecord = null;
+  photoBlob = null;
+  userManualCrop = false;
+  if(photoOriginalUrl && photoOriginalUrl.startsWith('blob:')) URL.revokeObjectURL(photoOriginalUrl);
+  photoOriginalUrl = '';
+  photoCrop = { x:.18, y:.32, w:.44, h:.053 };
+  const img = document.getElementById('readingImage');
+  img.style.display = 'none'; img.src = '';
+  document.getElementById('cropOverlay').style.display = 'none';
+  document.querySelector('#photoStage .photoEmpty').style.display = 'block';
+  document.getElementById('ocrReview').style.display = 'none';
+  document.getElementById('ocrTransferNotice').style.display = 'none';
+  document.getElementById('aiMetaRow').style.display = 'none';
+  document.getElementById('aiSanityBox').style.display = 'none';
+  document.getElementById('ocrInteger').value = '';
+  document.getElementById('ocrDecimal').value = '';
+  document.getElementById('ocrAccept').textContent = '✅ Kontrol Ettim, Endekse Aktar';
+  document.getElementById('ocrStatus').textContent = 'Fotoğraf seçilmedi.';
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('galleryInput').value = '';
+  const d = new Date();
+  const dEl = document.getElementById('r-date');
+  dEl.value = localDay(d); dEl._trSync?.();
+  document.getElementById('r-time').value = localTime(d);
+  document.getElementById('r-value').value = '';
+  document.getElementById('r-note').value = '';
+  document.getElementById('photoDateHint').textContent = 'Fotoğrafta EXIF çekim tarihi varsa otomatik doldurulur; istersen değiştirebilirsin.';
+  document.getElementById('formHeading').textContent = '📸 Yeni Sayaç Okuması';
+  document.getElementById('editModeBadge').style.display = 'none';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.getElementById('saveReadingBtn').textContent = '💾 Endeksi Veritabanına Kaydet';
+  updateDigitPreview();
+}
+
+async function startEditReading(rid){
+  const r = remoteReadings.find(x => x.id === rid);
+  if(!r) return;
+  resetForm();
+  editingRecord = r;
+  document.getElementById('r-date').value = r.at.slice(0, 10);
+  document.getElementById('r-date')._trSync?.();
+  document.getElementById('r-time').value = r.at.slice(11, 16);
+  document.getElementById('r-value').value = fmtNumber(r.value, 3);
+  document.getElementById('r-note').value = r.note || '';
+  document.getElementById('formHeading').textContent = '✏️ Sayaç Endeksini Düzenle';
+  document.getElementById('editModeBadge').style.display = 'inline-flex';
+  document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+  document.getElementById('saveReadingBtn').textContent = '💾 Değişikliği Güncelle';
+  updateDigitPreview();
+  const blob = await getPhoto(r.id, selectedHouseId);
+  if(blob){ await showPhotoBlob(blob); photoBlob = null; }
+  else if(r.photoData || r.photoUrl){ await showPhotoSrc(r.photoData || r.photoUrl); }
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function deleteReadingFromDb(rid){
+  const r = remoteReadings.find(x => x.id === rid);
+  if(!r) return;
+  openModal('🗑️ Kaydı Sil', `<div class="notice warn"><b>${esc(formatShortDT(r.at))}</b> tarihli <b>${fmtNumber(r.value,3)} m³</b> kaydı Firebase veritabanından silinsin mi? (Ana GazAtlas uygulamasında da silinir.)</div>`,
+    `<button type="button" class="btn" id="mCancel">Vazgeç</button><button type="button" class="btn danger" id="mConfirmDel">🗑️ Sil</button>`);
+  document.getElementById('mCancel').onclick = closeModal;
+  document.getElementById('mConfirmDel').onclick = async () => {
+    closeModal();
+    const stamp = nowIso();
+    const outbound = { ...r, deleted:true, deletedAt:stamp, updatedAt:stamp };
+    try{
+      if(navigator.onLine === false){
+        const q = getPendingQueue(); q.push({ kind:'delete', houseId:selectedHouseId, record:outbound }); setPendingQueue(q);
+        return toast('📴 Silme işlemi çevrimdışı kuyruğa alındı.');
+      }
+      await writeCloudNode(firebaseSharedPath(), {
+        [`tombstones/readings/${r.id}`]: stamp,
+        [`readings/${r.id}`]: outbound
+      });
+      toast('🗑️ Kayıt silindi ve veritabanına işlendi.');
+      await loadHouseFromCloud(true);
+    }catch(e){ toast('Silme hatası: ' + e.message, true); }
+  };
+}
+
+async function viewReadingPhoto(rid){
+  const r = remoteReadings.find(x => x.id === rid);
+  if(!r) return;
+  const blob = await getPhoto(r.id, selectedHouseId);
+  const url = blob ? URL.createObjectURL(blob) : (r.photoData || r.photoUrl || '');
+  openModal('🖼️ Sayaç Fotoğrafı · ' + dateText(r.at.slice(0,10)),
+    url ? `<img src="${esc(url)}" alt="Sayaç" style="max-width:100%;max-height:66vh;display:block;margin:auto;border-radius:12px"><div class="notice">Endeks: <b>${fmtNumber(r.value,3)} m³</b> · ${esc(formatShortDT(r.at))}${r.note ? '<br>Not: ' + esc(r.note) : ''}</div>`
+        : '<div class="notice warn">Bu kayda ait fotoğraf bulunamadı.</div>',
+    '<button type="button" class="btn" id="mClose">Kapat</button>');
+  document.getElementById('mClose').onclick = () => { if(blob) URL.revokeObjectURL(url); closeModal(); };
+}
+
+/* ============================================================================
+   5. ARAYÜZ RENDER & AYARLAR MODALI
+   ============================================================================ */
+function renderHouseSelect(){
+  const sel = document.getElementById('houseSelect');
+  const houses = Object.values(houseRegistry).filter(h => !h.archived).sort((a,b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  sel.innerHTML = houses.map((h, i) => `<option value="${esc(h.id)}">${i+1}. ${esc(h.name || 'Ev')} (${esc(h.city || '—')})</option>`).join('');
+  if(!houses.some(h => h.id === selectedHouseId)) selectedHouseId = BASE_HOUSE_ID;
+  sel.value = selectedHouseId;
+}
+
+function renderRecentList(){
+  const cntEl = document.getElementById('readingCountPill');
+  const lastValEl = document.getElementById('lastReadingVal');
+  const lastMetaEl = document.getElementById('lastReadingMeta');
+  cntEl.textContent = remoteReadings.length + ' kayıt';
+  if(remoteReadings.length){
+    const top = remoteReadings[0];
+    lastValEl.textContent = fmtNumber(top.value, 3) + ' m³';
+    lastMetaEl.textContent = ' · ' + formatShortDT(top.at) + (top.note ? ' · ' + top.note : '');
+  } else {
+    lastValEl.textContent = 'Henüz okuma yok';
+    lastMetaEl.textContent = '';
+  }
+
+  const listEl = document.getElementById('recentList');
+  if(!remoteReadings.length){
+    listEl.innerHTML = '<div class="muted" style="padding:20px;text-align:center">Bu ev için kayıtlı sayaç okuması bulunamadı.</div>';
+    return;
+  }
+  const show = remoteReadings.slice(0, 10);
+  listEl.innerHTML = show.map((r, idx) => {
+    const prev = remoteReadings[idx + 1] || null;
+    let deltaHtml = '';
+    if(prev && +r.value >= +prev.value){
+      const diff = (+r.value) - (+prev.value);
+      const hrs = Math.max(0, (parseLocalMs(r.at) - parseLocalMs(prev.at)) / 3600000);
+      const rate = hrs > 0.2 ? ` · ${fmtNumber(diff / (hrs / 24), 2)} m³/gün` : '';
+      deltaHtml = `<div class="readingDelta">+${fmtNumber(diff, 3)} m³${rate}</div>`;
+    }
+    const hasImg = !!(r.photo || r.photoData || r.photoUrl);
+    return `<div class="readingRow">
+      <div>
+        <div class="readingVal">${hasImg ? '📸 ' : '🔢 '}${fmtNumber(r.value, 3)} m³</div>
+        <div class="muted">${esc(formatShortDT(r.at))}${r.note ? ' · ' + esc(r.note) : ''}</div>
+        ${deltaHtml}
+      </div>
+      <div class="row" style="gap:6px">
+        ${hasImg ? `<button type="button" class="btn sm" data-act="photo" data-id="${esc(r.id)}" title="Fotoğrafı gör">👁️</button>` : ''}
+        <button type="button" class="btn sm" data-act="edit" data-id="${esc(r.id)}" title="Düzenle">✏️</button>
+        <button type="button" class="btn sm danger" data-act="del" data-id="${esc(r.id)}" title="Sil">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openModal(title, body, footer){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalFooter').innerHTML = footer;
+  document.getElementById('modalShade').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalShade').classList.remove('show'); }
+
+function openSettingsModal(){
+  const ai = readAiConfig(), fbCfg = readFbConfig(), room = getSyncRoom();
+  openModal('⚙️ Gemini AI & Firebase Ayarları', `
+    <div class="fields">
+      <div class="field full">
+        <label for="s-aiKey">🔑 Gemini API Key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a>)</label>
+        <div class="keyWrap">
+          <input id="s-aiKey" type="password" autocomplete="off" spellcheck="false" value="${esc(ai.apiKey)}" placeholder="AIzaSy...">
+          <button type="button" class="btn sm" id="s-toggleKey">👁️</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-aiModel">🧠 Gemini Modeli</label>
+        <select id="s-aiModel">
+          <option value="gemini-2.5-flash" ${ai.model==='gemini-2.5-flash'?'selected':''}>gemini-2.5-flash (Önerilen)</option>
+          <option value="gemini-2.5-flash-lite" ${ai.model==='gemini-2.5-flash-lite'?'selected':''}>gemini-2.5-flash-lite (Hızlı)</option>
+          <option value="gemini-2.5-pro" ${ai.model==='gemini-2.5-pro'?'selected':''}>gemini-2.5-pro (Hassas)</option>
+          <option value="gemini-2.0-flash" ${ai.model==='gemini-2.0-flash'?'selected':''}>gemini-2.0-flash (Alternatif)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="s-room">🔑 Ortak Eşitleme Odası (GazAtlas ile aynı)</label>
+        <input id="s-room" value="${esc(room)}" placeholder="murat_igdas_ortak">
+      </div>
+      <div class="field full">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text)"><input id="s-autoRead" type="checkbox" ${ai.autoRead?'checked':''} style="min-height:auto;width:auto"> Fotoğraf seçilince AI ile otomatik oku</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text)"><input id="s-syncCloud" type="checkbox" ${ai.syncToCloud?'checked':''} style="min-height:auto;width:auto"> API Key’i Firebase ortak odaya kaydet (GazAtlas ana uygulama ile ortak)</label>
+      </div>
+    </div>
+    <div id="s-testOut" class="notice" style="margin-top:12px">Aktif RTDB yolu: <code>${esc(firebaseSharedPath())}/readings</code></div>
+    <details style="margin-top:10px">
+      <summary class="hint" style="cursor:pointer;font-weight:800">☁️ Firebase Oturum &amp; Gelişmiş Bağlantı (isteğe bağlı)</summary>
+      <div class="fields" style="margin-top:10px">
+        <div class="field full"><label>databaseURL</label><input id="s-dbUrl" value="${esc(fbCfg.databaseURL)}"></div>
+        <div class="field"><label>E-posta (Firebase Auth)</label><input id="s-email" type="email" autocomplete="username"></div>
+        <div class="field"><label>Şifre</label><input id="s-pass" type="password" autocomplete="current-password"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn sm primary" id="s-fbLogin">🔐 Giriş Yap</button>
+        <button type="button" class="btn sm" id="s-fbLogout">Çıkış</button>
+      </div>
+    </details>
+  `, `
+    <button type="button" class="btn sm soft" id="s-testBtn">🧪 API Test Et</button>
+    <button type="button" class="btn" id="s-cancelBtn">Kapat</button>
+    <button type="button" class="btn ai" id="s-saveBtn">💾 Kaydet</button>
+  `);
+
+  document.getElementById('s-toggleKey').onclick = () => {
+    const inp = document.getElementById('s-aiKey');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+  document.getElementById('s-cancelBtn').onclick = closeModal;
+  document.getElementById('s-testBtn').onclick = async () => {
+    const key = document.getElementById('s-aiKey').value.trim();
+    const model = document.getElementById('s-aiModel').value;
+    const out = document.getElementById('s-testOut');
+    if(!key) return toast('Önce API Key girin.', true);
+    out.textContent = '⏳ Test ediliyor…';
+    try{
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ contents:[{ parts:[{ text:'Sadece OK yaz.' }] }], generationConfig:{ temperature:0, maxOutputTokens:32 } })
+      });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok) throw Error(j?.error?.message || ('HTTP ' + r.status));
+      out.textContent = `✅ Gemini API bağlantısı başarılı (${model})!`;
+      toast('✅ API bağlantısı doğrulandı.');
+    }catch(e){
+      out.textContent = '❌ Hata: ' + e.message;
+      toast('API hatası: ' + e.message, true);
+    }
+  };
+  document.getElementById('s-fbLogin').onclick = async () => {
+    const email = document.getElementById('s-email').value.trim(), pass = document.getElementById('s-pass').value;
+    if(!fb.auth) await initFirebase();
+    if(!fb.auth) return toast('Firebase Auth başlatılamadı.', true);
+    try{
+      await fb.auth.signInWithEmailAndPassword(email, pass);
+      toast('✅ Oturum açıldı.');
+      await loadHouseFromCloud(false);
+    }catch(e){ toast('Giriş hatası: ' + e.message, true); }
+  };
+  document.getElementById('s-fbLogout').onclick = async () => {
+    if(fb.auth) await fb.auth.signOut();
+    toast('Oturumdan çıkıldı.');
+  };
+  document.getElementById('s-saveBtn').onclick = async () => {
+    const apiKey = document.getElementById('s-aiKey').value.trim();
+    const model = document.getElementById('s-aiModel').value;
+    const autoRead = document.getElementById('s-autoRead').checked;
+    const syncToCloud = document.getElementById('s-syncCloud').checked;
+    const cleanRoom = (document.getElementById('s-room').value.trim().replace(/[^a-zA-Z0-9_-]/g, '_')) || 'murat_igdas_ortak';
+    const dbUrl = document.getElementById('s-dbUrl').value.trim();
+    if(apiKey && apiKey.length < 15) return toast('Geçerli bir Gemini API Key girin.', true);
+    const oldRoom = getSyncRoom();
+    safeSet(SYNC_ROOM_KEY, cleanRoom);
+    if(dbUrl && /^https:\/\//.test(dbUrl)){
+      const c = readFbConfig(); c.databaseURL = dbUrl; safeSet(FBCONFIGKEY, JSON.stringify(c));
+    }
+    const cfg = saveAiConfigLocal({ apiKey, model, autoRead, syncToCloud, updatedAt:nowIso() });
+    if(syncToCloud && fb.ready) await syncAiConfigToCloud(cfg);
+    closeModal();
+    if(cleanRoom !== oldRoom){ await initFirebase(true); }
+    else { updateCloudBadge(fb.connected ? 'ok' : 'pending', fb.connected ? `Bağlı · ${cleanRoom}` : 'Hazır'); }
+    toast('✅ Ayarlar kaydedildi.');
+  };
+}
+
+function setTheme(t){
+  document.body.dataset.theme = t;
+  safeSet(THEME_KEY, t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️ Açık' : '🌙 Koyu';
+}
+
+/* ============================================================================
+   6. OLAY BAĞLANTILARI & BAŞLATMA
+   ============================================================================ */
+function wireAll(){
+  enhanceDateInput(document.getElementById('r-date'));
+  document.getElementById('takeCamera').onclick = () => document.getElementById('cameraInput').click();
+  document.getElementById('chooseGallery').onclick = () => document.getElementById('galleryInput').click();
+  document.getElementById('cameraInput').onchange = e => handlePhotoFile(e.target.files?.[0]);
+  document.getElementById('galleryInput').onchange = e => handlePhotoFile(e.target.files?.[0]);
+  document.getElementById('clearFormBtn').onclick = resetForm;
+  document.getElementById('cancelEditBtn').onclick = resetForm;
+  document.getElementById('aiOcrRun').onclick = runAiOCR;
+  document.getElementById('ocrRun').onclick = runOfflineOCR;
+  document.getElementById('saveReadingBtn').onclick = saveReadingToDb;
+  document.getElementById('syncNowBtn').onclick = async () => { await flushPendingQueue(false); await pullCatalogAndAi(); await loadHouseFromCloud(false); };
+  document.getElementById('flushPendingBtn').onclick = () => flushPendingQueue(false);
+  document.getElementById('openSettingsBtn').onclick = openSettingsModal;
+  document.getElementById('aiPill').onclick = openSettingsModal;
+  document.getElementById('closeModalBtn').onclick = closeModal;
+  document.getElementById('modalShade').onclick = e => { if(e.target.id === 'modalShade') closeModal(); };
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+  document.getElementById('themeBtn').onclick = () => setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+  document.getElementById('nowTimeBtn').onclick = () => {
+    const d = new Date();
+    document.getElementById('r-date').value = localDay(d);
+    document.getElementById('r-date')._trSync?.();
+    document.getElementById('r-time').value = localTime(d);
+    updateLiveDelta();
+  };
+
+  document.getElementById('aiQuickKeyBtn').onclick = () => {
+    const box = document.getElementById('aiQuickBox'), inp = document.getElementById('aiQuickKeyInput');
+    const show = box.style.display === 'none';
+    box.style.display = show ? 'block' : 'none';
+    if(show){ inp.value = readAiConfig().apiKey; inp.focus(); }
+  };
+  document.getElementById('aiQuickKeySave').onclick = async () => {
+    const val = document.getElementById('aiQuickKeyInput').value.trim();
+    if(val.length < 15) return toast('Geçerli bir Gemini API Key girin.', true);
+    const cfg = saveAiConfigLocal({ ...readAiConfig(), apiKey:val, updatedAt:nowIso() });
+    if(cfg.syncToCloud && fb.ready) syncAiConfigToCloud(cfg).catch(() => {});
+    document.getElementById('aiQuickBox').style.display = 'none';
+    toast('✅ Gemini API Key kaydedildi.');
+    const img = document.getElementById('readingImage');
+    if(img.naturalWidth && img.style.display !== 'none') runAiOCR();
+  };
+
+  const onDigitEdit = () => {
+    const aEl = document.getElementById('ocrInteger'), bEl = document.getElementById('ocrDecimal');
+    aEl.value = aEl.value.replace(/\D/g, '').slice(0, 5);
+    bEl.value = bEl.value.replace(/\D/g, '').slice(0, 3);
+    if(aEl.value.length === 5 && bEl.value.length === 3) updateAiSanity(aEl.value, bEl.value, null);
+  };
+  document.getElementById('ocrInteger').oninput = e => { onDigitEdit(); if(e.target.value.length === 5) document.getElementById('ocrDecimal').focus(); };
+  document.getElementById('ocrDecimal').oninput = onDigitEdit;
+
+  document.getElementById('ocrAccept').onclick = () => {
+    const a = document.getElementById('ocrInteger').value.trim(), b = document.getElementById('ocrDecimal').value.trim();
+    if(!/^\d{5}$/.test(a) || !/^\d{3}$/.test(b)) return toast('Siyah 5 ve kırmızı 3 rakamı doğrulayarak girin.', true);
+    const verified = fmtNumber(Number(a + '.' + b), 3);
+    const valEl = document.getElementById('r-value');
+    valEl.value = verified;
+    updateDigitPreview();
+    document.getElementById('ocrStatus').textContent = `✅ Onaylandı: ${a},${b} m³`;
+    const tn = document.getElementById('ocrTransferNotice');
+    tn.style.display = 'block';
+    tn.textContent = `✅ ${verified} m³ endeks alanına aktarıldı. Kaydetmek için “💾 Endeksi Veritabanına Kaydet” düğmesine basın.`;
+    valEl.scrollIntoView({ behavior:'smooth', block:'center' });
+    toast(`${verified} m³ aktarıldı. Şimdi Kaydet’e basın.`);
+  };
+
+  document.getElementById('r-value').oninput = updateDigitPreview;
+  document.getElementById('r-date').onchange = updateLiveDelta;
+  document.getElementById('r-time').onchange = updateLiveDelta;
+
+  document.getElementById('noteChips').onclick = e => {
+    const b = e.target.closest('[data-note]');
+    if(!b) return;
+    const ta = document.getElementById('r-note');
+    ta.value = ta.value.trim() ? (ta.value.trim() + ' · ' + b.dataset.note) : b.dataset.note;
+  };
+
+  document.getElementById('houseSelect').onchange = async e => {
+    selectedHouseId = e.target.value;
+    safeSet(HOUSE_ACTIVE_KEY, selectedHouseId);
+    resetForm();
+    await loadHouseFromCloud(true);
+    attachLiveListener();
+  };
+
+  document.getElementById('recentList').onclick = e => {
+    const b = e.target.closest('[data-act]');
+    if(!b) return;
+    if(b.dataset.act === 'photo') viewReadingPhoto(b.dataset.id);
+    if(b.dataset.act === 'edit') startEditReading(b.dataset.id);
+    if(b.dataset.act === 'del') deleteReadingFromDb(b.dataset.id);
+  };
+
+  // Fotoğraf sahnesinde sürüklenebilir kırpma kutusu
+  const stage = document.getElementById('photoStage');
+  let pStart = null;
+  stage.onpointerdown = e => {
+    const img = document.getElementById('readingImage');
+    if(!img.naturalWidth || img.style.display === 'none') return;
+    const t = img.getBoundingClientRect();
+    pStart = { x:Math.max(0, Math.min(1, (e.clientX - t.left) / t.width)), y:Math.max(0, Math.min(1, (e.clientY - t.top) / t.height)) };
+    stage.setPointerCapture?.(e.pointerId);
+  };
+  stage.onpointermove = e => {
+    if(!pStart) return;
+    const t = document.getElementById('readingImage').getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - t.left) / t.width)), y = Math.max(0, Math.min(1, (e.clientY - t.top) / t.height));
+    photoCrop = { x:Math.min(x, pStart.x), y:Math.min(y, pStart.y), w:Math.abs(x - pStart.x), h:Math.abs(y - pStart.y) };
+    updateCrop();
+  };
+  stage.onpointerup = () => {
+    if(!pStart) return;
+    pStart = null;
+    if(photoCrop.w < 0.05 || photoCrop.h < 0.01){ photoCrop = { x:.18, y:.32, w:.44, h:.053 }; userManualCrop = false; }
+    else userManualCrop = true;
+    updateCrop();
+  };
+  window.addEventListener('resize', updateCrop);
+  window.addEventListener('online', () => { flushPendingQueue(false); initFirebase(); });
+  window.addEventListener('offline', () => updateCloudBadge('err', 'Çevrimdışı'));
+}
+
+(function boot(){
+  setTheme(localStorage.getItem(THEME_KEY) || 'dark');
+  renderHouseSelect();
+  updateAiPill();
+  renderPendingBanner();
+  wireAll();
+  resetForm();
+  initFirebase();
+})();
+</script>
+</body>
+</html>
