@@ -344,7 +344,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.sidebar::-webkit-scrollbar,.mod
 </head>
 <body data-theme="dark"><div class="app">
 <aside class="sidebar" id="sidebar">
-<div class="brand"><span class="brandIcon" id="brandEmoji">🔥</span><span class="brandCaption"><strong>GazAtlas</strong><small>AKILLI TAKİP · V1.7.6</small></span><button id="sidebarCloseBtn" class="sidebarCloseBtn" type="button" aria-label="Menüyü kapat" title="Menüyü kapat">✕</button></div>
+<div class="brand"><span class="brandIcon" id="brandEmoji">🔥</span><span class="brandCaption"><strong>GazAtlas</strong><small>AKILLI TAKİP · V1.7.7</small></span><button id="sidebarCloseBtn" class="sidebarCloseBtn" type="button" aria-label="Menüyü kapat" title="Menüyü kapat">✕</button></div>
 <div class="sidebarHomePanel"><label for="homeTopSelect">&#127968; Aktif Ev</label><select id="homeTopSelect" class="search" aria-label="Aktif ev seç"></select><button class="btn sm soft" id="homeTopAdd" type="button">&#10133; Ev Ekle</button></div><nav class="sidebarNav" id="sidebarNav" aria-label="Ana gezinme"><div class="navGroup">GENEL BAKIŞ</div>
 <button class="nav active" data-view="dashboard"><span class="em">📊</span> Kontrol Paneli</button>
 <button class="nav" data-view="homes"><span class="em">&#127969;</span> Evlerim &amp; Toplam</button>
@@ -642,10 +642,11 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.sidebar::-webkit-scrollbar,.mod
     <div class="field">
       <label for="ai-model">🧠 Gemini Görüntü Modeli</label>
       <select id="ai-model">
-        <option value="gemini-2.5-flash">gemini-2.5-flash (Önerilen · Hızlı &amp; Doğru)</option>
-        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (En Hızlı / Ekonomik)</option>
-        <option value="gemini-2.5-pro">gemini-2.5-pro (En Yüksek Hassasiyet)</option>
-        <option value="gemini-2.0-flash">gemini-2.0-flash (Alternatif Kararlı)</option>
+        <option value="auto">Otomatik (Önerilen · En Güncel Flash Modeli)</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash (Güncel · Hızlı &amp; Doğru)</option>
+        <option value="gemini-3.8-flash-lite">gemini-3.8-flash-lite (En Hızlı / Ekonomik)</option>
+        <option value="gemini-3.8-pro">gemini-3.8-pro (En Yüksek Hassasiyet)</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash (Yedek)</option>
       </select>
     </div>
     <div class="field">
@@ -684,7 +685,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.sidebar::-webkit-scrollbar,.mod
 <div class="modalShade" id="modalShade"><div class="modal"><div class="modalHead"><h3 id="modalTitle">Yeni kayıt</h3><button class="btn sm" id="closeModal">✕</button></div><div class="modalBody" id="modalBody"></div><div class="modalFooter" id="modalFooter"></div></div></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
-const APP_VERSION='V1.7.6';const KEY='gazatlas_igdas_v1',FBCONFIGKEY='gazatlas_firebase_config_v1';
+const APP_VERSION='V1.7.7';const KEY='gazatlas_igdas_v1',FBCONFIGKEY='gazatlas_firebase_config_v1';
 // Kullanıcının önceki index(3).html uygulamasındaki Firebase WEB SDK yapılandırması.
 // Veri yolları paylaşılmaz; yeni uygulama yalnız kendi uid altındaki yeni ada yazar.
 const PREVIOUS_FIREBASE_CONFIG={apiKey:'AIzaSyAhjq7Kl_e80LiW8fC-wttmn8gba5UvhVE',authDomain:'muratilactakip.firebaseapp.com',databaseURL:'https://muratilactakip-default-rtdb.firebaseio.com',projectId:'muratilactakip',storageBucket:'muratilactakip.firebasestorage.app',appId:'1:1029760039126:web:08dc48a945e8e7e19df177'};
@@ -3298,30 +3299,102 @@ async function extractExifDate(file){try{const buffer=await file.slice(0,150000)
    V1.7.6 — GEMINI VISION API ENDEKS OKUMA MOTORU & BULUT AI AYAR SENKRONU
    ============================================================================ */
 const GEMINI_CONFIG_KEY = 'gazatlas_gemini_ai_config_v1';
-const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const GEMINI_DEFAULT_MODEL = 'auto';
+const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-pro', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+const GEMINI_RETIRED_RE = /^gemini-(1\.0|1\.5|2\.0)-/i;
 let userManualCrop = false;
+let geminiModelsCache = { keyTail: '', models: [], at: 0 };
 
 function firebaseAiConfigPath(){ return firebasePrimaryPath() + '/aiConfig'; }
+
+function isModelUnavailableError(status, msg){
+ const m = String(msg || '').toLowerCase();
+ return status === 404 || status === 410 ||
+  /no longer available|not found|is not supported|deprecated|retired|does not exist|invalid model/.test(m);
+}
+
+function extractSuggestedModel(msg){
+ const m = String(msg || '').match(/use\s+models\/([a-zA-Z0-9._-]+)/i);
+ return m ? m[1] : '';
+}
+
+function rankGeminiModel(name){
+ const n = String(name || '').toLowerCase();
+ if(/tts|audio|image|imagen|veo|embedding|aqa|robotics|computer-use|live|native/.test(n)) return -1000;
+ let score = 0;
+ const vm = n.match(/gemini-(\d+(?:\.\d+)?)/);
+ if(vm) score += parseFloat(vm[1]) * 100;
+ if(n.includes('flash') && !n.includes('lite')) score += 45;
+ else if(n.includes('flash-lite')) score += 32;
+ else if(n.includes('pro')) score += 20;
+ if(!/preview|exp|experimental|001|002|thinking/.test(n)) score += 12;
+ if(n.includes('latest')) score += 6;
+ return score;
+}
+
+async function discoverGeminiVisionModels(apiKey, force = false){
+ const tail = String(apiKey || '').slice(-8);
+ if(!force && geminiModelsCache.keyTail === tail && geminiModelsCache.models.length && (Date.now() - geminiModelsCache.at < 300000)){
+  return geminiModelsCache.models;
+ }
+ try{
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
+  if(!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  const list = (data.models || [])
+   .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+   .map(m => String(m.name || '').replace(/^models\//, ''))
+   .filter(name => /^gemini-/i.test(name) && rankGeminiModel(name) > 0);
+  list.sort((a,b) => rankGeminiModel(b) - rankGeminiModel(a));
+  const uniq = [...new Set(list)];
+  if(uniq.length){
+   geminiModelsCache = { keyTail: tail, models: uniq, at: Date.now() };
+   populateDiscoveredModelOptions(uniq);
+  }
+  return uniq;
+ }catch{
+  return [];
+ }
+}
+
+function populateDiscoveredModelOptions(models){
+ const sel = document.getElementById('ai-model');
+ if(!sel || !Array.isArray(models) || !models.length) return;
+ const existing = new Set([...sel.options].map(o => o.value));
+ for(const m of models.slice(0, 8)){
+  if(!existing.has(m)){
+   const opt = document.createElement('option');
+   opt.value = m;
+   opt.textContent = m + ' (API’den algılandı)';
+   sel.appendChild(opt);
+   existing.add(m);
+  }
+ }
+}
 
 function readAiConfig(){
  try{
   const raw = JSON.parse(localStorage.getItem(GEMINI_CONFIG_KEY) || '{}') || {};
+  let model = typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim() : GEMINI_DEFAULT_MODEL;
+  if(GEMINI_RETIRED_RE.test(model)) model = GEMINI_DEFAULT_MODEL;
   return {
    apiKey: typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '',
-   model: typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim() : 'gemini-2.5-flash',
+   model,
    autoRead: raw.autoRead !== false,
    syncToCloud: raw.syncToCloud !== false,
    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : ''
   };
  }catch{
-  return { apiKey: '', model: 'gemini-2.5-flash', autoRead: true, syncToCloud: true, updatedAt: '' };
+  return { apiKey: '', model: GEMINI_DEFAULT_MODEL, autoRead: true, syncToCloud: true, updatedAt: '' };
  }
 }
 
 function writeAiConfigLocal(cfg){
+ let model = String(cfg?.model || GEMINI_DEFAULT_MODEL).trim() || GEMINI_DEFAULT_MODEL;
+ if(GEMINI_RETIRED_RE.test(model)) model = GEMINI_DEFAULT_MODEL;
  const clean = {
   apiKey: String(cfg?.apiKey || '').trim(),
-  model: String(cfg?.model || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+  model,
   autoRead: cfg?.autoRead !== false,
   syncToCloud: cfg?.syncToCloud !== false,
   updatedAt: cfg?.updatedAt || now()
@@ -3340,13 +3413,18 @@ function fillAiSettingsUI(){
  const bEl = document.getElementById('aiSettingsBadge');
  if(kEl && document.activeElement !== kEl) kEl.value = cfg.apiKey;
  if(mEl && document.activeElement !== mEl){
-  if([...mEl.options].some(o => o.value === cfg.model)) mEl.value = cfg.model;
+  if(![...mEl.options].some(o => o.value === cfg.model)){
+   const opt = document.createElement('option');
+   opt.value = cfg.model; opt.textContent = cfg.model;
+   mEl.appendChild(opt);
+  }
+  mEl.value = cfg.model;
  }
  if(aEl) aEl.checked = cfg.autoRead;
  if(sEl) sEl.checked = cfg.syncToCloud;
  if(bEl){
   if(cfg.apiKey){
-   bEl.textContent = '✅ Hazır · ' + cfg.model;
+   bEl.textContent = '✅ Hazır · ' + (cfg.model === 'auto' ? 'Otomatik Flash' : cfg.model);
    bEl.className = 'pill green';
   } else {
    bEl.textContent = 'API Key tanımlı değil';
@@ -3372,9 +3450,11 @@ async function syncAiConfigCloud(pushLocal = false){
    return { ok: true, pushed: true };
   }
   if(rValid && remote.apiKey && (!local.apiKey || (remote.updatedAt || '') > (local.updatedAt || ''))){
+   let rModel = remote.model || local.model;
+   if(GEMINI_RETIRED_RE.test(rModel)) rModel = GEMINI_DEFAULT_MODEL;
    writeAiConfigLocal({
     apiKey: remote.apiKey,
-    model: remote.model || local.model,
+    model: rModel,
     autoRead: remote.autoRead !== false,
     syncToCloud: true,
     updatedAt: remote.updatedAt || now()
@@ -3399,7 +3479,7 @@ async function syncAiConfigCloud(pushLocal = false){
 
 async function saveAiSettingsFromUI(){
  const apiKey = (document.getElementById('ai-apiKey')?.value || '').trim();
- const model = document.getElementById('ai-model')?.value || 'gemini-2.5-flash';
+ const model = document.getElementById('ai-model')?.value || GEMINI_DEFAULT_MODEL;
  const autoRead = !!document.getElementById('ai-autoRead')?.checked;
  const syncToCloud = !!document.getElementById('ai-syncCloud')?.checked;
  if(apiKey && apiKey.length < 15){
@@ -3422,30 +3502,46 @@ async function saveAiSettingsFromUI(){
 async function testGeminiApiKey(customKey = null, customModel = null){
  const cfg = readAiConfig();
  const apiKey = (customKey !== null ? customKey : (document.getElementById('ai-apiKey')?.value || cfg.apiKey)).trim();
- const model = (customModel || document.getElementById('ai-model')?.value || cfg.model || 'gemini-2.5-flash').trim();
+ const preferred = (customModel || document.getElementById('ai-model')?.value || cfg.model || GEMINI_DEFAULT_MODEL).trim();
  if(!apiKey) return toast('Önce Gemini API Key girin.', true);
  const st = document.getElementById('aiSettingsStatus');
- if(st) st.textContent = '⏳ Gemini API bağlantısı test ediliyor (' + model + ')…';
+ if(st) st.textContent = '⏳ Gemini API ve güncel modeller kontrol ediliyor…';
  try{
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(endpoint, {
-   method: 'POST',
-   headers: { 'Content-Type': 'application/json' },
-   body: JSON.stringify({
-    contents: [{ parts: [{ text: 'Sadece OK yaz.' }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 32 }
-   })
-  });
-  const data = await res.json().catch(() => ({}));
-  if(!res.ok){
+  const live = await discoverGeminiVisionModels(apiKey, true);
+  const candidates = [];
+  if(preferred && preferred !== 'auto' && !GEMINI_RETIRED_RE.test(preferred)) candidates.push(preferred);
+  for(const m of [...live, ...GEMINI_FALLBACK_MODELS]) if(m && !candidates.includes(m)) candidates.push(m);
+  let lastErr = null;
+  for(const model of candidates.slice(0, 6)){
+   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+   const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+     contents: [{ parts: [{ text: 'Sadece OK yaz.' }] }],
+     generationConfig: { temperature: 0, maxOutputTokens: 512 }
+    })
+   });
+   const data = await res.json().catch(() => ({}));
+   if(res.ok){
+    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || 'OK';
+    const sel = document.getElementById('ai-model');
+    if(sel && preferred !== 'auto' && preferred !== model){
+     populateDiscoveredModelOptions([model]);
+     sel.value = model;
+    }
+    if(st) st.textContent = `✅ Bağlantı başarılı! Aktif model: ${model}` + (live.length ? ` (Bulunan uygun model: ${live.slice(0,3).join(', ')})` : '') + ` · Yanıt: ${reply.slice(0,24)}`;
+    toast('✅ Gemini API doğrulandı (' + model + ').');
+    return true;
+   }
    const msg = data?.error?.message || ('HTTP ' + res.status);
-   if(st) st.textContent = '❌ API testi başarısız: ' + msg;
-   return toast('Gemini API hatası: ' + msg, true);
+   lastErr = new Error(`[${model}] ${msg}`);
+   if(!isModelUnavailableError(res.status, msg)) break;
   }
-  const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || 'OK';
-  if(st) st.textContent = `✅ Bağlantı başarılı! Model: ${model} (Yanıt: ${reply.slice(0,30)})`;
-  toast('✅ Gemini API bağlantısı doğrulandı (' + model + ').');
-  return true;
+  const errMsg = lastErr?.message || 'Bağlantı kurulamadı';
+  if(st) st.textContent = '❌ API testi başarısız: ' + errMsg;
+  toast('Gemini API hatası: ' + errMsg, true);
+  return false;
  }catch(err){
   if(st) st.textContent = '❌ Bağlantı kurulamadı: ' + err.message;
   toast('Bağlantı hatası: ' + err.message, true);
@@ -3548,47 +3644,78 @@ function updateAiSanitySummary(black5, red3, aiResult = null){
 }
 
 async function callGeminiMeterVision(apiKey, preferredModel, parts){
- const chain = [preferredModel, ...GEMINI_FALLBACK_MODELS.filter(m => m !== preferredModel)];
+ const queue = [];
+ const tried = new Set();
+ const pushModel = m => { if(m && m !== 'auto' && !tried.has(m) && !queue.includes(m)) queue.push(m); };
+
+ if(preferredModel && preferredModel !== 'auto' && !GEMINI_RETIRED_RE.test(preferredModel)){
+  pushModel(preferredModel);
+ } else {
+  const discovered = await discoverGeminiVisionModels(apiKey, false);
+  for(const m of discovered.slice(0, 4)) pushModel(m);
+ }
+ for(const m of GEMINI_FALLBACK_MODELS) pushModel(m);
+
+ let discoveredTriggered = (preferredModel === 'auto');
  let lastErr = null;
- for(const model of chain){
+ const schemaObj = {
+  type: 'OBJECT',
+  properties: {
+   meter_visible: { type: 'BOOLEAN' },
+   black5: { type: 'STRING' },
+   red3: { type: 'STRING' },
+   confidence: { type: 'INTEGER' },
+   rolling_digit_warning: { type: 'BOOLEAN' },
+   register_box: { type: 'ARRAY', items: { type: 'INTEGER' } },
+   notes: { type: 'STRING' }
+  },
+  required: ['meter_visible', 'black5', 'red3', 'confidence', 'rolling_digit_warning', 'notes']
+ };
+
+ while(queue.length){
+  const model = queue.shift();
+  if(tried.has(model)) continue;
+  tried.add(model);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const body = {
-   contents: [{ parts }],
-   generationConfig: {
-    temperature: 0,
-    maxOutputTokens: 2048,
-    responseMimeType: 'application/json',
-    responseSchema: {
-     type: 'OBJECT',
-     properties: {
-      meter_visible: { type: 'BOOLEAN' },
-      black5: { type: 'STRING' },
-      red3: { type: 'STRING' },
-      confidence: { type: 'INTEGER' },
-      rolling_digit_warning: { type: 'BOOLEAN' },
-      register_box: { type: 'ARRAY', items: { type: 'INTEGER' } },
-      notes: { type: 'STRING' }
-     },
-     required: ['meter_visible', 'black5', 'red3', 'confidence', 'rolling_digit_warning', 'notes']
+
+  for(const useSchema of [true, false]){
+   const genCfg = { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json' };
+   if(useSchema) genCfg.responseSchema = schemaObj;
+   const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: genCfg })
+   });
+   const json = await res.json().catch(() => ({}));
+   if(res.ok){
+    const text = json?.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') ||
+     json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    const parsed = parseGeminiJsonPayload(text);
+    parsed._model = model;
+    // Seçili eski model artık çalışmıyorsa, çalışan güncel modeli otomatik hatırla
+    const curCfg = readAiConfig();
+    if(curCfg.model !== 'auto' && curCfg.model !== model){
+     const updated = writeAiConfigLocal({ ...curCfg, model, updatedAt: now() });
+     if(updated.syncToCloud && fb.ready) syncAiConfigCloud(true).catch(() => {});
     }
+    return parsed;
    }
-  };
-  const res = await fetch(endpoint, {
-   method: 'POST',
-   headers: { 'Content-Type': 'application/json' },
-   body: JSON.stringify(body)
-  });
-  const json = await res.json().catch(() => ({}));
-  if(res.ok){
-   const text = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-   const parsed = parseGeminiJsonPayload(text);
-   parsed._model = model;
-   return parsed;
+   const msg = json?.error?.message || ('HTTP ' + res.status);
+   lastErr = new Error(`[${model}] ${msg}`);
+   // Yalnız schema hatasıysa aynı modeli şemasız 1 kez daha dene
+   if(useSchema && res.status === 400 && /schema/i.test(msg)) continue;
+   if(isModelUnavailableError(res.status, msg)){
+    const suggested = extractSuggestedModel(msg);
+    if(suggested && !tried.has(suggested)) queue.unshift(suggested);
+    if(!discoveredTriggered){
+     discoveredTriggered = true;
+     const live = await discoverGeminiVisionModels(apiKey, true);
+     for(const lm of live.slice(0, 5)) pushModel(lm);
+    }
+    break; // sonraki modele geç
+   }
+   throw lastErr; // Yetki, kota veya ağ hatası: dur
   }
-  const msg = json?.error?.message || ('HTTP ' + res.status);
-  lastErr = new Error(`[${model}] ${msg}`);
-  // Model 404 ise sıradaki yedek modele geç; 400/401/403/429 gibi anahtar/kota hatasında dur
-  if(res.status !== 404) throw lastErr;
  }
  throw lastErr || Error('Uygun Gemini modeli yanıt vermedi.');
 }
@@ -3618,11 +3745,12 @@ async function runAiOCR(){
   const fullB64 = imageToBase64Jpeg(image, 1600, 0.88, null);
   const promptLines = [
    'Sen doğal gaz sayacı (İGDAŞ / mekanik diyaframlı sayaç) endeks okuma uzmanısın.',
-   'Fotoğraftaki mekanik sayaç numaratör tamburunu dikkatle oku.',
+   'Fotoğraftaki mekanik sayaç numaratör tamburunu dikkatle oku ve YALNIZCA şu JSON şemasıyla yanıt ver:',
+   '{"meter_visible":true,"black5":"01099","red3":"894","confidence":95,"rolling_digit_warning":false,"register_box":[ymin,xmin,ymax,xmax],"notes":"kısa Türkçe not"}',
    'KURALLAR:',
    '1. Numaratörde solda SİYAH zeminli 5 tam sayı hanesi (m³) ve sağda KIRMIZI çerçeveli/zeminli 3 ondalık hane bulunur (toplam 8 rakam: XXXXX,XXX).',
-   '2. Seri numarası, barkod, Qmax, G4, üretim yılı, m³ yazısı ve diğer etiketleri KESİNLİKLE YOKSAY; yalnızca dönen mekanik rakam tamburlarını oku.',
-   '3. Baştaki sıfırları KORU: black5 tam 5 rakam (örn. "01071"), red3 tam 3 rakam (örn. "245") olmalıdır.',
+   '2. Seri numarası, barkod, QR kod, Qmax, G4, üretim yılı, m³ yazısı ve diğer etiketleri KESİNLİKLE YOKSAY; yalnızca dönen mekanik rakam tamburlarını oku.',
+   '3. Baştaki sıfırları KORU: black5 tam 5 rakam (örn. "01099"), red3 tam 3 rakam (örn. "894") olmalıdır.',
    '4. Herhangi bir rakam (özellikle en sağdaki son kırmızı hane) iki rakam arasında dönmekteyse, pencerede daha baskın olan rakamı yaz ve rolling_digit_warning=true yap, notes alanında Türkçe açıkla.',
    '5. register_box alanına 8 rakamlı mekanik numaratör penceresinin tamamını saran sıkı koordinatları [ymin, xmin, ymax, xmax] olarak 0..1000 ölçeğinde döndür.',
    '6. Eğer fotoğrafta okunabilir bir sayaç numaratörü yoksa meter_visible=false döndür ve black5="", red3="" bırak.'
@@ -3674,7 +3802,7 @@ async function runAiOCR(){
 
   if(/^\d{5}$/.test(b5) && /^\d{3}$/.test(r3)){
    const formatted = fmtNumber(Number(b5 + '.' + r3), 3);
-   if(status) status.textContent = `✨ Gemini AI önerisi: ${b5},${r3} m³ (%${conf} güven) — Onay bekleniyor`;
+   if(status) status.textContent = `✨ Gemini AI önerisi (${result._model}): ${b5},${r3} m³ (%${conf} güven) — Onay bekleniyor`;
    if(message) message.textContent = (conf < 85 || result.rolling_digit_warning)
     ? 'Fotoğrafta parlama veya yarım dönen rakam olabilir. Büyütülmüş görüntülere bakıp doğrulayın, sonra “Kontrol Ettim, Endekse Aktar” düğmesine basın.'
     : 'Büyütülmüş siyah 5 ve kırmızı 3 haneyi son kez gözle kontrol edip “Kontrol Ettim, Endekse Aktar” düğmesine basın.';

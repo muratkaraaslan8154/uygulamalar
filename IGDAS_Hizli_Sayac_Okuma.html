@@ -426,7 +426,10 @@ const HOUSE_ACTIVE_KEY = 'gazatlas_active_house_v17';
 const THEME_KEY = 'gazatlas_quick_theme_v1';
 const PENDING_QUEUE_KEY = 'gazatlas_quick_pending_v1';
 const BASE_HOUSE_ID = 'primary';
-const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const GEMINI_DEFAULT_MODEL = 'auto';
+const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-pro', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+const GEMINI_RETIRED_RE = /^gemini-(1\.0|1\.5|2\.0)-/i;
+let geminiModelsCache = { keyTail: '', models: [], at: 0 };
 
 // GazAtlas ana uygulamasındakiyle BİREBİR AYNI Firebase Web SDK yapılandırması
 const PREVIOUS_FIREBASE_CONFIG = {
@@ -580,25 +583,72 @@ function readFbConfig(){
   }catch{ return { ...PREVIOUS_FIREBASE_CONFIG }; }
 }
 
-/* --- AI (Gemini) Yapılandırması --- */
+/* --- AI (Gemini) Yapılandırması & Otomatik Model Keşfi --- */
+function isModelUnavailableError(status, msg){
+  const m = String(msg || '').toLowerCase();
+  return status === 404 || status === 410 ||
+    /no longer available|not found|is not supported|deprecated|retired|does not exist|invalid model/.test(m);
+}
+function extractSuggestedModel(msg){
+  const m = String(msg || '').match(/use\s+models\/([a-zA-Z0-9._-]+)/i);
+  return m ? m[1] : '';
+}
+function rankGeminiModel(name){
+  const n = String(name || '').toLowerCase();
+  if(/tts|audio|image|imagen|veo|embedding|aqa|robotics|computer-use|live|native/.test(n)) return -1000;
+  let score = 0;
+  const vm = n.match(/gemini-(\d+(?:\.\d+)?)/);
+  if(vm) score += parseFloat(vm[1]) * 100;
+  if(n.includes('flash') && !n.includes('lite')) score += 45;
+  else if(n.includes('flash-lite')) score += 32;
+  else if(n.includes('pro')) score += 20;
+  if(!/preview|exp|experimental|001|002|thinking/.test(n)) score += 12;
+  if(n.includes('latest')) score += 6;
+  return score;
+}
+async function discoverGeminiVisionModels(apiKey, force = false){
+  const tail = String(apiKey || '').slice(-8);
+  if(!force && geminiModelsCache.keyTail === tail && geminiModelsCache.models.length && (Date.now() - geminiModelsCache.at < 300000)){
+    return geminiModelsCache.models;
+  }
+  try{
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
+    if(!res.ok) return [];
+    const data = await res.json().catch(() => ({}));
+    const list = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(name => /^gemini-/i.test(name) && rankGeminiModel(name) > 0);
+    list.sort((a,b) => rankGeminiModel(b) - rankGeminiModel(a));
+    const uniq = [...new Set(list)];
+    if(uniq.length) geminiModelsCache = { keyTail:tail, models:uniq, at:Date.now() };
+    return uniq;
+  }catch{
+    return [];
+  }
+}
 function readAiConfig(){
   try{
     const raw = JSON.parse(localStorage.getItem(GEMINI_CONFIG_KEY) || '{}') || {};
+    let model = typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim() : GEMINI_DEFAULT_MODEL;
+    if(GEMINI_RETIRED_RE.test(model)) model = GEMINI_DEFAULT_MODEL;
     return {
       apiKey: typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '',
-      model: typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim() : 'gemini-2.5-flash',
+      model,
       autoRead: raw.autoRead !== false,
       syncToCloud: raw.syncToCloud !== false,
       updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : ''
     };
   }catch{
-    return { apiKey:'', model:'gemini-2.5-flash', autoRead:true, syncToCloud:true, updatedAt:'' };
+    return { apiKey:'', model:GEMINI_DEFAULT_MODEL, autoRead:true, syncToCloud:true, updatedAt:'' };
   }
 }
 function saveAiConfigLocal(cfg){
+  let model = String(cfg?.model || GEMINI_DEFAULT_MODEL).trim() || GEMINI_DEFAULT_MODEL;
+  if(GEMINI_RETIRED_RE.test(model)) model = GEMINI_DEFAULT_MODEL;
   const clean = {
     apiKey: String(cfg?.apiKey || '').trim(),
-    model: String(cfg?.model || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+    model,
     autoRead: cfg?.autoRead !== false,
     syncToCloud: cfg?.syncToCloud !== false,
     updatedAt: cfg?.updatedAt || nowIso()
@@ -611,7 +661,7 @@ function updateAiPill(){
   const cfg = readAiConfig(), pill = document.getElementById('aiPill');
   if(!pill) return;
   if(cfg.apiKey){
-    pill.textContent = '✨ AI Hazır · ' + cfg.model;
+    pill.textContent = '✨ AI Hazır · ' + (cfg.model === 'auto' ? 'Otomatik Flash' : cfg.model);
     pill.className = 'pill green pillBtn';
   } else {
     pill.textContent = '🔑 API Key Ekle';
@@ -791,9 +841,11 @@ async function pullCatalogAndAi(){
     const remote = await readCloudNode(firebaseAiConfigPath());
     if(remote && typeof remote === 'object' && remote.apiKey){
       if(!local.apiKey || (remote.updatedAt || '') > (local.updatedAt || '')){
+        let rModel = remote.model || local.model;
+        if(GEMINI_RETIRED_RE.test(rModel)) rModel = GEMINI_DEFAULT_MODEL;
         saveAiConfigLocal({
           apiKey: remote.apiKey,
-          model: remote.model || local.model,
+          model: rModel,
           autoRead: remote.autoRead !== false,
           syncToCloud: true,
           updatedAt: remote.updatedAt || nowIso()
@@ -1147,45 +1199,76 @@ function normalizeDigits(val, len){
 }
 
 async function callGeminiVision(apiKey, preferredModel, parts){
-  const chain = [preferredModel, ...GEMINI_FALLBACK_MODELS.filter(m => m !== preferredModel)];
+  const queue = [];
+  const tried = new Set();
+  const pushModel = m => { if(m && m !== 'auto' && !tried.has(m) && !queue.includes(m)) queue.push(m); };
+
+  if(preferredModel && preferredModel !== 'auto' && !GEMINI_RETIRED_RE.test(preferredModel)){
+    pushModel(preferredModel);
+  } else {
+    const discovered = await discoverGeminiVisionModels(apiKey, false);
+    for(const m of discovered.slice(0, 4)) pushModel(m);
+  }
+  for(const m of GEMINI_FALLBACK_MODELS) pushModel(m);
+
+  let discoveredTriggered = (preferredModel === 'auto');
   let lastErr = null;
-  for(const model of chain){
+  const schemaObj = {
+    type:'OBJECT',
+    properties:{
+      meter_visible:{ type:'BOOLEAN' },
+      black5:{ type:'STRING' },
+      red3:{ type:'STRING' },
+      confidence:{ type:'INTEGER' },
+      rolling_digit_warning:{ type:'BOOLEAN' },
+      register_box:{ type:'ARRAY', items:{ type:'INTEGER' } },
+      notes:{ type:'STRING' }
+    },
+    required:['meter_visible','black5','red3','confidence','rolling_digit_warning','notes']
+  };
+
+  while(queue.length){
+    const model = queue.shift();
+    if(tried.has(model)) continue;
+    tried.add(model);
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body:JSON.stringify({
-        contents:[{ parts }],
-        generationConfig:{
-          temperature:0,
-          maxOutputTokens:2048,
-          responseMimeType:'application/json',
-          responseSchema:{
-            type:'OBJECT',
-            properties:{
-              meter_visible:{ type:'BOOLEAN' },
-              black5:{ type:'STRING' },
-              red3:{ type:'STRING' },
-              confidence:{ type:'INTEGER' },
-              rolling_digit_warning:{ type:'BOOLEAN' },
-              register_box:{ type:'ARRAY', items:{ type:'INTEGER' } },
-              notes:{ type:'STRING' }
-            },
-            required:['meter_visible','black5','red3','confidence','rolling_digit_warning','notes']
-          }
+
+    for(const useSchema of [true, false]){
+      const genCfg = { temperature:0, maxOutputTokens:4096, responseMimeType:'application/json' };
+      if(useSchema) genCfg.responseSchema = schemaObj;
+      const res = await fetch(url, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ contents:[{ parts }], generationConfig:genCfg })
+      });
+      const json = await res.json().catch(() => ({}));
+      if(res.ok){
+        const txt = json?.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') ||
+          json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+        const parsed = parseGeminiJson(txt);
+        parsed._model = model;
+        const cur = readAiConfig();
+        if(cur.model !== 'auto' && cur.model !== model){
+          const updated = saveAiConfigLocal({ ...cur, model, updatedAt:nowIso() });
+          if(updated.syncToCloud && fb.ready) syncAiConfigToCloud(updated).catch(() => {});
         }
-      })
-    });
-    const json = await res.json().catch(() => ({}));
-    if(res.ok){
-      const txt = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-      const parsed = parseGeminiJson(txt);
-      parsed._model = model;
-      return parsed;
+        return parsed;
+      }
+      const msg = json?.error?.message || ('HTTP ' + res.status);
+      lastErr = new Error(`[${model}] ${msg}`);
+      if(useSchema && res.status === 400 && /schema/i.test(msg)) continue;
+      if(isModelUnavailableError(res.status, msg)){
+        const suggested = extractSuggestedModel(msg);
+        if(suggested && !tried.has(suggested)) queue.unshift(suggested);
+        if(!discoveredTriggered){
+          discoveredTriggered = true;
+          const live = await discoverGeminiVisionModels(apiKey, true);
+          for(const lm of live.slice(0, 5)) pushModel(lm);
+        }
+        break;
+      }
+      throw lastErr;
     }
-    const msg = json?.error?.message || ('HTTP ' + res.status);
-    lastErr = new Error(`[${model}] ${msg}`);
-    if(res.status !== 404) throw lastErr;
   }
   throw lastErr || Error('Gemini modeli yanıt vermedi.');
 }
@@ -1257,9 +1340,10 @@ async function runAiOCR(){
     const fullB64 = imageToBase64Jpeg(img, 1600, 0.88, null);
     const promptText = [
       'Sen doğal gaz sayacı (İGDAŞ / mekanik diyaframlı sayaç) endeks okuma uzmanısın.',
-      'Fotoğraftaki mekanik sayaç numaratör tamburunu dikkatle oku.',
+      'Fotoğraftaki mekanik sayaç numaratör tamburunu dikkatle oku ve YALNIZCA şu JSON şemasıyla yanıt ver:',
+      '{"meter_visible":true,"black5":"01099","red3":"894","confidence":95,"rolling_digit_warning":false,"register_box":[ymin,xmin,ymax,xmax],"notes":"kısa Türkçe not"}',
       '1. Solda SİYAH zeminli 5 tam sayı hanesi (m³), sağda KIRMIZI çerçeveli/zeminli 3 ondalık hane vardır (toplam 8 rakam: XXXXX,XXX).',
-      '2. Seri numarası, barkod, G4, Qmax, m³, yıl ve diğer yazıları KESİNLİKLE YOKSAY; yalnızca dönen 8 mekanik rakamı oku.',
+      '2. Seri numarası, barkod, QR kod, G4, Qmax, m³, yıl ve diğer yazıları KESİNLİKLE YOKSAY; yalnızca dönen 8 mekanik rakamı oku.',
       '3. Baştaki sıfırları koru: black5 tam 5 rakam (örn. "01071"), red3 tam 3 rakam (örn. "245").',
       '4. Herhangi bir rakam (özellikle en sağdaki kırmızı hane) yarı dönmüş durumdaysa pencerede daha baskın olan rakamı yaz ve rolling_digit_warning=true yap, notes alanına Türkçe yaz.',
       '5. register_box alanına 8 rakamlı mekanik numaratör penceresinin sıkı koordinatlarını [ymin, xmin, ymax, xmax] olarak 0..1000 ölçeğinde döndür.',
@@ -1301,7 +1385,7 @@ async function runAiOCR(){
     const conf = Math.max(0, Math.min(100, Number(res.confidence) || 0));
     if(/^\d{5}$/.test(b5) && /^\d{3}$/.test(r3)){
       const formatted = fmtNumber(Number(b5 + '.' + r3), 3);
-      status.textContent = `✨ Gemini AI okudu: ${b5},${r3} m³ (%${conf} güven) — Onay bekleniyor`;
+      status.textContent = `✨ Gemini AI okudu (${res._model}): ${b5},${r3} m³ (%${conf} güven) — Onay bekleniyor`;
       document.getElementById('ocrReviewMessage').textContent = (conf < 85 || res.rolling_digit_warning)
         ? 'Parlama veya yarım dönen hane olabilir. Büyütülmüş görüntülerden kontrol edip aktarın.'
         : 'Rakamları büyütülmüş görsellerle karşılaştırıp “Kontrol Ettim, Endekse Aktar” düğmesine basın.';
@@ -1705,10 +1789,12 @@ function openSettingsModal(){
       <div class="field">
         <label for="s-aiModel">🧠 Gemini Modeli</label>
         <select id="s-aiModel">
-          <option value="gemini-2.5-flash" ${ai.model==='gemini-2.5-flash'?'selected':''}>gemini-2.5-flash (Önerilen)</option>
-          <option value="gemini-2.5-flash-lite" ${ai.model==='gemini-2.5-flash-lite'?'selected':''}>gemini-2.5-flash-lite (Hızlı)</option>
-          <option value="gemini-2.5-pro" ${ai.model==='gemini-2.5-pro'?'selected':''}>gemini-2.5-pro (Hassas)</option>
-          <option value="gemini-2.0-flash" ${ai.model==='gemini-2.0-flash'?'selected':''}>gemini-2.0-flash (Alternatif)</option>
+          <option value="auto" ${ai.model==='auto'?'selected':''}>Otomatik (Önerilen · En Güncel Flash)</option>
+          <option value="gemini-3.8-flash" ${ai.model==='gemini-3.8-flash'?'selected':''}>gemini-3.8-flash (Güncel · Hızlı &amp; Doğru)</option>
+          <option value="gemini-3.8-flash-lite" ${ai.model==='gemini-3.8-flash-lite'?'selected':''}>gemini-3.8-flash-lite (Hızlı / Ekonomik)</option>
+          <option value="gemini-3.8-pro" ${ai.model==='gemini-3.8-pro'?'selected':''}>gemini-3.8-pro (Hassas)</option>
+          <option value="gemini-2.5-flash" ${ai.model==='gemini-2.5-flash'?'selected':''}>gemini-2.5-flash (Yedek)</option>
+          ${!['auto','gemini-3.8-flash','gemini-3.8-flash-lite','gemini-3.8-pro','gemini-2.5-flash'].includes(ai.model) ? `<option value="${esc(ai.model)}" selected>${esc(ai.model)}</option>` : ''}
         </select>
       </div>
       <div class="field">
@@ -1746,19 +1832,40 @@ function openSettingsModal(){
   document.getElementById('s-cancelBtn').onclick = closeModal;
   document.getElementById('s-testBtn').onclick = async () => {
     const key = document.getElementById('s-aiKey').value.trim();
-    const model = document.getElementById('s-aiModel').value;
+    const preferred = document.getElementById('s-aiModel').value;
     const out = document.getElementById('s-testOut');
     if(!key) return toast('Önce API Key girin.', true);
-    out.textContent = '⏳ Test ediliyor…';
+    out.textContent = '⏳ Güncel Gemini modelleri sorgulanıyor ve test ediliyor…';
     try{
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ contents:[{ parts:[{ text:'Sadece OK yaz.' }] }], generationConfig:{ temperature:0, maxOutputTokens:32 } })
-      });
-      const j = await r.json().catch(() => ({}));
-      if(!r.ok) throw Error(j?.error?.message || ('HTTP ' + r.status));
-      out.textContent = `✅ Gemini API bağlantısı başarılı (${model})!`;
-      toast('✅ API bağlantısı doğrulandı.');
+      const live = await discoverGeminiVisionModels(key, true);
+      const sel = document.getElementById('s-aiModel');
+      if(sel && live.length){
+        const ex = new Set([...sel.options].map(o => o.value));
+        for(const m of live.slice(0, 6)){
+          if(!ex.has(m)){ const opt = document.createElement('option'); opt.value = m; opt.textContent = m + ' (API’den algılandı)'; sel.appendChild(opt); ex.add(m); }
+        }
+      }
+      const candidates = [];
+      if(preferred && preferred !== 'auto' && !GEMINI_RETIRED_RE.test(preferred)) candidates.push(preferred);
+      for(const m of [...live, ...GEMINI_FALLBACK_MODELS]) if(m && !candidates.includes(m)) candidates.push(m);
+      let lastErr = null;
+      for(const model of candidates.slice(0, 6)){
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ contents:[{ parts:[{ text:'Sadece OK yaz.' }] }], generationConfig:{ temperature:0, maxOutputTokens:512 } })
+        });
+        const j = await r.json().catch(() => ({}));
+        if(r.ok){
+          if(sel && preferred !== 'auto' && preferred !== model) sel.value = model;
+          out.textContent = `✅ Gemini API bağlantısı başarılı! Aktif model: ${model}` + (live.length ? ` (Uygun modeller: ${live.slice(0,3).join(', ')})` : '');
+          toast('✅ API bağlantısı doğrulandı (' + model + ').');
+          return;
+        }
+        const msg = j?.error?.message || ('HTTP ' + r.status);
+        lastErr = Error(`[${model}] ${msg}`);
+        if(!isModelUnavailableError(r.status, msg)) break;
+      }
+      throw lastErr || Error('Uygun model bulunamadı.');
     }catch(e){
       out.textContent = '❌ Hata: ' + e.message;
       toast('API hatası: ' + e.message, true);
