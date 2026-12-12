@@ -11,7 +11,23 @@
 /* --- DİNAMİK TEMA DEĞİŞKENLERİ --- */
 :root { --v35-canvas:#f2f5fa; --v35-surface:#fff; --v35-ink:#1d2e47; --v35-muted:#6b7c92; --v35-side:#172b46; --v35-accent:#2563eb; --v35-stroke:#dfe7f1; }
 body[data-theme="dinamik"] {--v35-canvas:hsl(var(--h),35%,96%);--v35-surface:#fff;--v35-ink:hsl(var(--h),35%,20%);--v35-muted:hsl(var(--h),20%,42%);--v35-side:hsl(var(--h),var(--s),var(--l));--v35-accent:hsl(var(--h),65%,38%);--v35-stroke:hsl(var(--h),30%,85%);}
-body[data-theme="gece"] {--v35-canvas:#111929;--v35-surface:#1b273b;--v35-ink:#f1f5fd;--v35-muted:#a5b8d2;--v35-side:#0a1221;--v35-accent:#76aaff;--v35-stroke:#34445e;}
+body[data-theme="gece"] {--v35-canvas:#0b1220;--v35-surface:#111e30;--v35-ink:#eaf1fb;--v35-muted:#94a8c4;--v35-side:#070d18;--v35-accent:#286ce8;--v35-stroke:#22324d;}
+body[data-theme="gece"] .top-banner.total-card { background: rgba(16, 185, 129, 0.12); }
+body[data-theme="gece"] .top-banner.total-card .amount { color: #34d399; }
+body[data-theme="gece"] .report-category.overall-summary { background: rgba(16, 185, 129, 0.1); }
+body[data-theme="gece"] .report-subtotal { background: #0b1220 !important; border: 1px solid #22324d; color: #eaf1fb; }
+body[data-theme="gece"] .kasa-sonuc { background: #13253b; color: #eaf1fb; }
+body[data-theme="gece"] .kasa-sonuc.fazla { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+body[data-theme="gece"] .kasa-sonuc.eksik { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+body[data-theme="gece"] .status-paid { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+body[data-theme="gece"] .status-unpaid { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+body[data-theme="gece"] th { background-color: rgba(255,255,255,0.04); }
+body[data-theme="gece"] tr:nth-child(even) { background-color: rgba(255,255,255,0.02); }
+.kh-dark-toggle { background-color: #111e30 !important; color: #eaf1fb !important; border: 1px solid #286ce8 !important; display: inline-flex; align-items: center; gap: 5px; }
+body[data-theme="gece"] .kh-dark-toggle { background-color: #286ce8 !important; color: #ffffff !important; border-color: #60a5fa !important; }
+.fixed-bottom-bar { display: none !important; }
+.app-content { padding-bottom: 112px; }
+@media (max-width: 980px) { .app-content { padding-bottom: 148px; } }
 body[data-theme="okyanus"] {--v35-canvas:#e9f6fc;--v35-surface:#fff;--v35-ink:#153c56;--v35-muted:#53768a;--v35-side:#053c5b;--v35-accent:#0284c7;--v35-stroke:#b8dce9;}
 body[data-theme="orman"] {--v35-canvas:#eaf5ec;--v35-surface:#fff;--v35-ink:#204832;--v35-muted:#5a7865;--v35-side:#17462f;--v35-accent:#14834d;--v35-stroke:#c4e6cc;}
 body[data-theme="lavanta"] {--v35-canvas:#f4f0fc;--v35-surface:#fff;--v35-ink:#43355c;--v35-muted:#82718e;--v35-side:#3d285e;--v35-accent:#8b5cf6;--v35-stroke:#e2d6f5;}
@@ -410,6 +426,7 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
             <div class="topbar-right">
                 <!-- HIZLI İŞLEM BUTONLARI (Madde 40 Kompakt Hali) -->
                 <div class="header-actions">
+                    <button type="button" id="kh-dark-toggle" class="kh-dark-toggle" onclick="khDarkModeToggle()" aria-pressed="false" title="Karanlık / Aydınlık mod geçişi">🌙 Karanlık</button>
                     <button style="background-color: #3498db;" onclick="butceHedefDuzenleModalAc()">🎯 Bütçe Düzenle</button>
                     <button style="background-color: #8b5cf6;" onclick="araDevirModaliAc()">⚡ Ara Devir</button>
                     <button style="background-color: #f59e0b;" onclick="manuelHaftayiDevret()">🔄 Haftayı Devret</button>
@@ -446,7 +463,7 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
                         <div class="amount" id="kasada-kalan-market">0.00 TL</div>
                         <div style="font-size:0.7rem; opacity:0.8; margin-top:3px;" hidden id="market-butce-detay">Bütçe: 0 TL</div>
                         <hr style="border:0; border-top:1px solid var(--v35-stroke); margin:8px 0; width:80%;"/>
-                        <div style="font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 10px;"><span>Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-market">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Aktif Dönem KK: <b style="color:var(--text-main);" id="aktif-donem-kk-market">0.00 TL</b></span></div>
+                        <div style="font-size:0.78rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 8px;"><span>Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-market">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Aktif Dönem KK: <b style="color:var(--text-main);" id="aktif-donem-kk-market">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Nakit: <b style="color:var(--text-main);" id="aktif-donem-nakit-market">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Toplam: <b style="color:var(--primary);" id="aktif-donem-toplam-market">0.00 TL</b></span></div>
                     </div>
                     <div class="top-banner pazar">
                         
@@ -455,7 +472,7 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
                         <div class="amount" id="kasada-kalan-pazar">0.00 TL</div>
                         <div style="font-size:0.7rem; opacity:0.8; margin-top:3px;" hidden id="pazar-butce-detay">Bütçe: 0 TL</div>
                         <hr style="border:0; border-top:1px solid var(--v35-stroke); margin:8px 0; width:80%;"/>
-                        <div style="font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 10px;"><span>Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-pazar">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Aktif Dönem KK: <b style="color:var(--text-main);" id="aktif-donem-kk-pazar">0.00 TL</b></span></div>
+                        <div style="font-size:0.78rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 8px;"><span>Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-pazar">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Aktif Dönem KK: <b style="color:var(--text-main);" id="aktif-donem-kk-pazar">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Nakit: <b style="color:var(--text-main);" id="aktif-donem-nakit-pazar">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Toplam: <b style="color:var(--primary);" id="aktif-donem-toplam-pazar">0.00 TL</b></span></div>
                     </div>
                     <div class="top-banner total-card">
                         <h2>📊 AKTİF DÖNEM TOPLAMI</h2>
@@ -1348,7 +1365,7 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
     
     // Düzenlenebilir Seçiciler
     const relevant='.sidebar-link .nav-label, .sidebar-link .nav-label small, .sidebar-section-title, .page-intro h2, .page-intro p, .intro-overline, .view-section-heading h3, .view-section-heading span, .app-content .card h2, .app-content .card h3, .app-content .card label, .app-content .card thead th, .app-content .card button:not(.btn-page), .page-intro button, .devir-tools button, .settings-option b, .settings-option small, .quick-action-list b, .quick-action-list small, .kpi-label, .kpi-hint, .report-category dt, .report-explain, .report-subtext, .page-intro .primary-quick-btn, .topbar-eyebrow, .brand-text strong, .brand-text span, .app-topbar .header-actions button, .v35-top-devir, .top-banner h2, .top-banner small, .report-category h3, .report-row > span, .report-subtotal > span, .editable-text';
-    const noEdit='input, select, textarea, .naming-box, .theme-library, .modal, .pagination-bar, .nav-notification, .mobile-notification, [id^="rapor-"], .kpi-tile strong, .rich-textarea, .rich-toolbar, .odeme-kasa-strip, .odeme-bakiye-uyari';
+    const noEdit='input, select, textarea, .naming-box, .theme-library, .modal, .pagination-bar, .nav-notification, .mobile-notification, [id^="rapor-"], .kpi-tile strong, .rich-textarea, .rich-toolbar, .odeme-kasa-strip, .odeme-bakiye-uyari, .kh-dark-toggle, .ksw-root, .ksw-modal-backdrop, .kht-pill, .kht-modal-backdrop';
     
     const directText = el => [...el.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.nodeValue.trim());
     const original=new Map(), byKey=new Map();
@@ -1401,7 +1418,21 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
             }
         }
         try{localStorage.setItem(THEMEKEY,JSON.stringify(id));}catch(e){}
+        const darkBtn=document.getElementById('kh-dark-toggle');
+        if(darkBtn){const isDark=(id==='gece');darkBtn.setAttribute('aria-pressed',isDark?'true':'false');darkBtn.textContent=isDark?'☀️ Aydınlık':'🌙 Karanlık';}
     }
+    window.khDarkModeToggle=function(){
+        const cur=document.body.getAttribute('data-theme');
+        if(cur==='gece'){
+            let prev='klasik';
+            try{const s=localStorage.getItem('karaaslanHome.lastLightTheme');if(s&&s!=='gece')prev=s;}catch(e){}
+            selectTheme(prev);
+        }else{
+            const curSaved=read(THEMEKEY,'klasik');
+            try{localStorage.setItem('karaaslanHome.lastLightTheme',curSaved&&curSaved!=='gece'?curSaved:'klasik');}catch(e){}
+            selectTheme('gece');
+        }
+    };
     
     window.dinamikTemaUygula = function() {
         const sel = document.getElementById('theme-selector');
@@ -3042,30 +3073,39 @@ window.addEventListener('DOMContentLoaded',()=>{
             const fmtKK = v => (Number(v)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
             
             ['Market', 'Pazar'].forEach(kat => {
-                let n = 0, aktifKK = 0;
+                let n = 0, aktifNakit = 0, aktifKK = 0;
                 Object.values(harcamalarObje).forEach(h => {
                     if (isHarcamaSeciliDonemde(h, f)) {
                         if (!isKKRecord(h)) {
                             if (h.kategori === kat) {
-                                n += Number(h.nakit) || 0;
+                                const nakitVal = Number(h.nakit) || 0;
+                                n += nakitVal;
+                                aktifNakit += nakitVal;
                                 aktifKK += Number(h.kk) || 0;
                             }
                         } else {
-                            if (h.kasaTipi === kat && !h.anaKasaMi) n += Number(h.nakit) || 0;
+                            const tutar = Number(h.nakit) || 0;
+                            if (h.kasaTipi === kat && !h.anaKasaMi) n += tutar;
                             const hamKasa = String(h.kasaTipi || h.kategori || '');
+                            const ilgiliKat = hamKasa.includes('Pazar') ? 'Pazar' : (hamKasa.includes('Market') ? 'Market' : '');
                             const kkBorcOdeme = String(h.odemeTuru || '').toLocaleLowerCase('tr-TR').includes('kk borcu');
-                            if (hamKasa === 'Kredi Kartı' && !kkBorcOdeme && !h.bagliHarcamaKey && (h.harcamaKategorisi || h.kategori) === kat) {
-                                aktifKK += Math.max(0, Number(h.nakit) || 0);
+                            const harcamaSayilacak = !kkBorcOdeme && !h.bagliHarcamaKey;
+                            if (harcamaSayilacak && tutar > 0) {
+                                if (ilgiliKat === kat) aktifNakit += tutar;
+                                if (hamKasa === 'Kredi Kartı' && (h.harcamaKategorisi || h.kategori) === kat) aktifKK += tutar;
                             }
                         }
                     }
                 });
                 
                 const bütce = getSeciliDonemButcesi(kat, f), kalanNakit = bütce - n;
+                const aktifToplam = aktifNakit + aktifKK;
                 const kalanKK = Number(kkDurum.kalan[kat]) || 0;
 
                 const elKalan = document.getElementById(`kasada-kalan-${kat.toLowerCase()}`); if (elKalan) elKalan.innerText = kalanNakit.toFixed(2) + ' TL';
                 const elAktifKK = document.getElementById(`aktif-donem-kk-${kat.toLowerCase()}`); if (elAktifKK) elAktifKK.innerText = aktifKK.toFixed(2) + ' TL';
+                const elAktifNakit = document.getElementById(`aktif-donem-nakit-${kat.toLowerCase()}`); if (elAktifNakit) elAktifNakit.innerText = aktifNakit.toFixed(2) + ' TL';
+                const elAktifToplam = document.getElementById(`aktif-donem-toplam-${kat.toLowerCase()}`); if (elAktifToplam) elAktifToplam.innerText = aktifToplam.toFixed(2) + ' TL';
                 const elButceDetay = document.getElementById(`${kat.toLowerCase()}-butce-detay`); if (elButceDetay) elButceDetay.innerText = `Bütçe: ${bütce.toFixed(0)} TL`;
                 if(ib) ib.innerHTML += `<tr><td><b>${kat}</b></td><td>${bütce}₺</td><td>${n.toFixed(0)}₺</td><td><b style="color:${kalanKK>0.009?'#d97706':'#15803d'};">${kalanKK.toFixed(2)}₺</b></td></tr>`;
             });
@@ -4105,6 +4145,1539 @@ function istekKontrolListesiAc(){
  el.style.cssText='position:fixed;inset:0;z-index:4000;background:#0009;display:flex;align-items:center;justify-content:center;padding:18px';
  el.innerHTML=`<section style="background:var(--card-bg);color:var(--text-main);padding:22px;border-radius:16px;width:min(1050px,96vw);max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between"><h2>1–47 İstek Kontrol Listesi</h2><button onclick="modalKapat('istek-kontrol-modal')">Kapat ✕</button></div><p>Kontrol: 41 örnek veri ve arayüz senaryosu geçti. Tüm maddeler ayrıca kaynak kodunda incelendi. Canlı Firebase ve gerçek tarayıcı görsel testi yapılmadı.</p><p>Eski, başlangıç bütçesi bulunmayan ve devri sıfır olan arşivlerde bakiye kesin hesaplanamazsa ödeme değişikliği engellenir. Firestore ile RTDB arasında ortak atomik işlem yoktur; hata durumunda geri alma uygulanır.</p><table><thead><tr><th>No</th><th>İstek</th><th>Uygulanan davranış / sınır</th></tr></thead><tbody>${istekKontrolMaddeleri.map((r,i)=>`<tr><td>${i+1}</td><td>${guvenliMetin(r[0])}</td><td>${guvenliMetin(r[1])}</td></tr>`).join('')}</tbody></table></section>`;
 }
+</script>
+
+<!-- TAŞINABİLİR KLASİK ANALOG / DİJİTAL SAAT MODÜLÜ (KlasikSaatWidget) -->
+<script>
+/*!
+ * KlasikSaatWidget v1.0 — Bağımsız Taşınabilir Analog & Dijital Canlı Saat Modülü
+ * Sıfır harici bağımlılık · Vanilla JS + Saf CSS · SVG 60 çizgili tek-oluşturma performans mimarisi
+ * API: KlasikSaatWidget.mount(opts), setMode(mode), setScale(scale), getSettings(), destroy()
+ */
+(function (global) {
+    'use strict';
+
+    var MODES = [
+        { id: 'digital-sec', label: 'Dijital saniyeli (SS:DD:sn)' },
+        { id: 'digital-short', label: 'Dijital kısa (SS:DD)' },
+        { id: 'analog', label: 'Klasik analog kadran + dijital saat' },
+        { id: 'date-time', label: 'Tarih + saat (GG.AA.YYYY Gün)' }
+    ];
+    var VALID_MODES = { 'digital-sec': 1, 'digital-short': 1, 'analog': 1, 'date-time': 1 };
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    var STYLE_ID = 'ksw-widget-styles';
+
+    var state = {
+        mounted: false,
+        options: null,
+        mode: 'digital-sec',
+        scale: 2,
+        timer: null,
+        root: null,
+        triggerBtn: null,
+        modalBackdrop: null,
+        modalEl: null,
+        lastFocus: null,
+        refs: null,
+        listeners: [],
+        resizeTimer: null
+    };
+
+    function clampScale(v) {
+        var n = parseFloat(v);
+        if (!isFinite(n)) return 2;
+        n = Math.round(n * 10) / 10;
+        if (n < 1) return 1;
+        if (n > 3) return 3;
+        return n;
+    }
+
+    function readStorage(key) {
+        try {
+            if (!key || !global.localStorage) return null;
+            var raw = global.localStorage.getItem(key);
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch (err) {
+            if (global.console && console.warn) {
+                console.warn('[KlasikSaatWidget] localStorage okunamadı, oturum içi ayarlar kullanılacak:', err);
+            }
+            return null;
+        }
+    }
+
+    function writeStorage(key, data) {
+        try {
+            if (!key || !global.localStorage) return false;
+            global.localStorage.setItem(key, JSON.stringify(data));
+            return true;
+        } catch (err) {
+            if (global.console && console.warn) {
+                console.warn('[KlasikSaatWidget] localStorage yazılamadı, ayarlar yalnız bu oturum için geçerli:', err);
+            }
+            return false;
+        }
+    }
+
+    function addListener(target, type, fn, opts) {
+        if (!target) return;
+        target.addEventListener(type, fn, opts);
+        state.listeners.push({ target: target, type: type, fn: fn, opts: opts });
+    }
+
+    function clearListeners() {
+        for (var i = 0; i < state.listeners.length; i++) {
+            var l = state.listeners[i];
+            try { l.target.removeEventListener(l.type, l.fn, l.opts); } catch (e) {}
+        }
+        state.listeners = [];
+    }
+
+    function getTimeParts(timeZone) {
+        var now = new Date();
+        try {
+            var fmt = new Intl.DateTimeFormat('tr-TR', {
+                timeZone: timeZone || 'Europe/Istanbul',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                weekday: 'long',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hourCycle: 'h23'
+            });
+            var parts = fmt.formatToParts(now);
+            var map = {};
+            for (var i = 0; i < parts.length; i++) {
+                map[parts[i].type] = parts[i].value;
+            }
+            var h = parseInt(map.hour, 10) || 0;
+            if (h === 24) h = 0;
+            var m = parseInt(map.minute, 10) || 0;
+            var s = parseInt(map.second, 10) || 0;
+            var wd = map.weekday ? map.weekday.charAt(0).toLocaleUpperCase('tr-TR') + map.weekday.slice(1) : '';
+            return {
+                hour: h,
+                minute: m,
+                second: s,
+                hh: String(h).padStart(2, '0'),
+                mm: String(m).padStart(2, '0'),
+                ss: String(s).padStart(2, '0'),
+                dateStr: (map.day || '01') + '.' + (map.month || '01') + '.' + (map.year || now.getFullYear()),
+                weekday: wd
+            };
+        } catch (err) {
+            var h2 = now.getHours();
+            var m2 = now.getMinutes();
+            var s2 = now.getSeconds();
+            var gunler = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+            return {
+                hour: h2,
+                minute: m2,
+                second: s2,
+                hh: String(h2).padStart(2, '0'),
+                mm: String(m2).padStart(2, '0'),
+                ss: String(s2).padStart(2, '0'),
+                dateStr: String(now.getDate()).padStart(2, '0') + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + now.getFullYear(),
+                weekday: gunler[now.getDay()]
+            };
+        }
+    }
+
+    function injectStyles() {
+        if (document.getElementById(STYLE_ID)) return;
+        var style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent = [
+            '.ksw-root{position:fixed;bottom:16px;right:16px;z-index:var(--ksw-z,960);transform:scale(var(--clock-scale,2));transform-origin:bottom right;max-width:calc(100vw - 24px);box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}',
+            '.ksw-clock{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);box-shadow:0 8px 22px rgba(2,6,23,0.16);cursor:pointer;line-height:1.1;transition:border-color .18s ease,box-shadow .18s ease,background .2s ease;text-align:left;}',
+            'body[data-theme="gece"] .ksw-clock,html[data-theme="dark"] .ksw-clock,body.dark .ksw-clock{background:var(--card-bg,#111e30);color:var(--text-main,#eaf1fb);border-color:var(--v35-stroke,#22324d);box-shadow:0 8px 24px rgba(0,0,0,0.45);}',
+            '.ksw-clock:hover{border-color:var(--primary,#286ce8);box-shadow:0 10px 26px rgba(40,108,232,0.22);}',
+            '.ksw-clock:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.ksw-dial-wrap{width:46px;height:46px;flex:0 0 46px;display:none;}',
+            '.ksw-clock[data-mode="analog"] .ksw-dial-wrap{display:block;}',
+            '.ksw-dial{width:46px;height:46px;display:block;overflow:visible;}',
+            '.ksw-dial-face{fill:var(--bg,#f8fafc);stroke:var(--v35-stroke,#94a3b8);stroke-width:2.2;}',
+            'body[data-theme="gece"] .ksw-dial-face,html[data-theme="dark"] .ksw-dial-face,body.dark .ksw-dial-face{fill:#0b1220;stroke:#2c4268;}',
+            '.ksw-dial-ring{fill:none;stroke:var(--primary,#286ce8);stroke-opacity:.22;stroke-width:1;}',
+            '.ksw-tick-major{stroke:var(--text-main,#1e293b);stroke-linecap:round;}',
+            '.ksw-tick-minor{stroke:var(--text-muted,#64748b);stroke-linecap:round;opacity:.75;}',
+            '.ksw-hand-hour{stroke:var(--text-main,#1e293b);stroke-width:4;stroke-linecap:round;}',
+            '.ksw-hand-minute{stroke:var(--text-main,#1e293b);stroke-width:3;stroke-linecap:round;}',
+            '.ksw-hand-second{stroke:var(--danger,#ef4444);stroke-width:1.5;stroke-linecap:round;}',
+            '.ksw-center-dot{fill:var(--danger,#ef4444);stroke:var(--card-bg,#ffffff);stroke-width:1;}',
+            'body[data-theme="gece"] .ksw-center-dot{stroke:#111e30;}',
+            '.ksw-readout{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;}',
+            '.ksw-date-line{display:none;font-size:9px;font-weight:700;color:var(--text-muted,#64748b);white-space:nowrap;letter-spacing:.2px;}',
+            '.ksw-clock[data-mode="date-time"] .ksw-date-line{display:block;}',
+            '.ksw-time-line{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:800;letter-spacing:.3px;white-space:nowrap;}',
+            '.ksw-hm{font-size:14px;color:var(--text-main,#1d2e47);}',
+            '.ksw-sec{font-size:10px;font-weight:800;color:var(--primary,#286ce8);margin-left:1px;}',
+            '.ksw-clock[data-mode="digital-short"] .ksw-sec{display:none;}',
+            '.ksw-modal-backdrop{position:fixed;inset:0;z-index:2650;background:rgba(4,9,20,0.68);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}',
+            '.ksw-modal-backdrop[data-open="true"]{display:flex;}',
+            '.ksw-modal{width:min(410px,96vw);max-height:90vh;overflow-y:auto;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);border-radius:14px;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,0.35);box-sizing:border-box;}',
+            'body[data-theme="gece"] .ksw-modal,html[data-theme="dark"] .ksw-modal,body.dark .ksw-modal{background:#111e30;color:#eaf1fb;border-color:#22324d;}',
+            '.ksw-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--v35-stroke,#e2e8f0);}',
+            '.ksw-modal-head h3{margin:0;font-size:1rem;font-weight:800;color:var(--text-main,#1d2e47);border:none;padding:0;}',
+            '.ksw-icon-close{appearance:none;background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border:1px solid var(--v35-stroke,#cbd5e1);border-radius:8px;width:32px;height:32px;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;}',
+            '.ksw-icon-close:focus-visible,.ksw-btn:focus-visible,.ksw-radio:focus-visible,.ksw-range:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.ksw-field{margin-bottom:14px;}',
+            '.ksw-field-title{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;font-weight:800;color:var(--text-muted,#64748b);margin-bottom:7px;}',
+            '.ksw-modes{display:flex;flex-direction:column;gap:6px;}',
+            '.ksw-mode-opt{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;border:1px solid var(--v35-stroke,#cbd5e1);background:var(--bg,#f8fafc);cursor:pointer;font-size:.84rem;font-weight:600;color:var(--text-main,#1d2e47);}',
+            'body[data-theme="gece"] .ksw-mode-opt{background:#0b1220;border-color:#22324d;color:#eaf1fb;}',
+            '.ksw-mode-opt:hover{border-color:var(--primary,#286ce8);}',
+            '.ksw-range{width:100%;accent-color:var(--primary,#286ce8);cursor:pointer;}',
+            '.ksw-scale-val{color:var(--primary,#286ce8);font-weight:900;font-variant-numeric:tabular-nums;}',
+            '.ksw-scale-ticks{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted,#64748b);margin-top:3px;}',
+            '.ksw-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--v35-stroke,#e2e8f0);}',
+            '.ksw-btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:8px 14px;font-size:.84rem;font-weight:700;cursor:pointer;}',
+            '.ksw-btn-primary{background:var(--primary,#286ce8);color:#ffffff;}',
+            '.ksw-btn-ghost{background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border-color:var(--v35-stroke,#cbd5e1);}',
+            'body[data-theme="gece"] .ksw-btn-ghost{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
+            '@media (prefers-reduced-motion:reduce){.ksw-clock{transition:none;}}'
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    function createSvgEl(tag, attrs) {
+        var el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+            for (var k in attrs) {
+                if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+                    el.setAttribute(k, String(attrs[k]));
+                }
+            }
+        }
+        return el;
+    }
+
+    function buildAnalogSvg() {
+        var svg = createSvgEl('svg', {
+            viewBox: '0 0 120 120',
+            class: 'ksw-dial',
+            'aria-hidden': 'true',
+            focusable: 'false'
+        });
+
+        svg.appendChild(createSvgEl('circle', { cx: 60, cy: 60, r: 58, class: 'ksw-dial-face' }));
+        svg.appendChild(createSvgEl('circle', { cx: 60, cy: 60, r: 55.5, class: 'ksw-dial-ring' }));
+
+        var ticksGroup = createSvgEl('g', { class: 'ksw-ticks' });
+        for (var i = 0; i < 60; i++) {
+            var deg = i * 6;
+            var rad = (deg - 90) * Math.PI / 180;
+            var isMajor = (i % 5 === 0);
+            var r1 = isMajor ? 48 : 52;
+            var r2 = 56;
+            var x1 = (60 + r1 * Math.cos(rad)).toFixed(2);
+            var y1 = (60 + r1 * Math.sin(rad)).toFixed(2);
+            var x2 = (60 + r2 * Math.cos(rad)).toFixed(2);
+            var y2 = (60 + r2 * Math.sin(rad)).toFixed(2);
+            ticksGroup.appendChild(createSvgEl('line', {
+                x1: x1, y1: y1, x2: x2, y2: y2,
+                'stroke-width': isMajor ? 2 : 0.8,
+                class: isMajor ? 'ksw-tick-major' : 'ksw-tick-minor'
+            }));
+        }
+        svg.appendChild(ticksGroup);
+
+        var hourHand = createSvgEl('line', { x1: 60, y1: 60, x2: 60, y2: 36, class: 'ksw-hand-hour' });
+        var minuteHand = createSvgEl('line', { x1: 60, y1: 60, x2: 60, y2: 22, class: 'ksw-hand-minute' });
+        var secondHand = createSvgEl('line', { x1: 60, y1: 66, x2: 60, y2: 16, class: 'ksw-hand-second' });
+        var centerDot = createSvgEl('circle', { cx: 60, cy: 60, r: 3, class: 'ksw-center-dot' });
+
+        svg.appendChild(hourHand);
+        svg.appendChild(minuteHand);
+        svg.appendChild(secondHand);
+        svg.appendChild(centerDot);
+
+        return { svg: svg, hourHand: hourHand, minuteHand: minuteHand, secondHand: secondHand };
+    }
+
+    function applyResponsiveLayout() {
+        if (!state.root || !state.triggerBtn) return;
+        var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
+        var baseW = state.triggerBtn.offsetWidth || 110;
+        var baseH = state.triggerBtn.offsetHeight || 58;
+        var maxFitScale = Math.max(1, Math.min(3, (vw - 24) / Math.max(1, baseW)));
+        var effectiveScale = Math.min(state.scale, Math.floor(maxFitScale * 10) / 10);
+        if (effectiveScale < 1) effectiveScale = 1;
+
+        state.root.style.setProperty('--clock-scale', String(effectiveScale));
+        state.root.style.bottom = '16px';
+
+        var avoidSel = state.options && state.options.avoidSelector;
+        if (avoidSel) {
+            var avoidEl = document.querySelector(avoidSel);
+            if (avoidEl && avoidEl.offsetWidth > 0 && avoidEl.offsetHeight > 0) {
+                var aRect = avoidEl.getBoundingClientRect();
+                var scaledW = baseW * effectiveScale;
+                var clockLeft = vw - 16 - scaledW;
+                if (clockLeft < aRect.right + 12) {
+                    var lift = Math.ceil((global.innerHeight - aRect.top) + 10);
+                    var maxLift = Math.max(16, (global.innerHeight || 640) - Math.ceil(baseH * effectiveScale) - 16);
+                    state.root.style.bottom = Math.min(lift, maxLift) + 'px';
+                }
+            }
+        }
+    }
+
+    function updateTick() {
+        if (!state.mounted || !state.refs) return;
+        var t = getTimeParts(state.options && state.options.timeZone);
+        var secAngle = (t.second / 60) * 360;
+        var minAngle = (t.minute + t.second / 60) * 6;
+        var hourAngle = ((t.hour % 12) + t.minute / 60 + t.second / 3600) * 30;
+
+        state.refs.secondHand.setAttribute('transform', 'rotate(' + secAngle.toFixed(2) + ' 60 60)');
+        state.refs.minuteHand.setAttribute('transform', 'rotate(' + minAngle.toFixed(2) + ' 60 60)');
+        state.refs.hourHand.setAttribute('transform', 'rotate(' + hourAngle.toFixed(2) + ' 60 60)');
+
+        state.refs.hmSpan.textContent = t.hh + ':' + t.mm;
+        state.refs.secSpan.textContent = ':' + t.ss;
+        state.refs.dateLine.textContent = t.dateStr + ' ' + t.weekday;
+        state.triggerBtn.setAttribute('aria-label', 'Canlı saat ' + t.hh + ':' + t.mm + ':' + t.ss + ' — Saat ayarlarını aç');
+    }
+
+    function getFocusable(container) {
+        return Array.prototype.slice.call(
+            container.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')
+        );
+    }
+
+    function openModal() {
+        if (!state.modalBackdrop || !state.modalEl) return;
+        state.lastFocus = document.activeElement;
+        var radios = state.modalEl.querySelectorAll('input[name="ksw-mode"]');
+        for (var i = 0; i < radios.length; i++) {
+            radios[i].checked = (radios[i].value === state.mode);
+        }
+        var slider = state.modalEl.querySelector('#ksw-scale-slider');
+        var badge = state.modalEl.querySelector('#ksw-scale-badge');
+        if (slider) slider.value = String(state.scale);
+        if (badge) badge.textContent = state.scale.toFixed(1) + 'x';
+
+        state.modalBackdrop.setAttribute('data-open', 'true');
+        state.modalBackdrop.setAttribute('aria-hidden', 'false');
+        var focusables = getFocusable(state.modalEl);
+        if (focusables.length) focusables[0].focus();
+    }
+
+    function closeModal(restorePreview) {
+        if (!state.modalBackdrop) return;
+        if (restorePreview) {
+            applyModeDom(state.mode);
+            applyResponsiveLayout();
+        }
+        state.modalBackdrop.setAttribute('data-open', 'false');
+        state.modalBackdrop.setAttribute('aria-hidden', 'true');
+        if (state.lastFocus && typeof state.lastFocus.focus === 'function') {
+            try { state.lastFocus.focus(); } catch (e) {}
+        }
+    }
+
+    function applyModeDom(mode) {
+        if (!state.triggerBtn) return;
+        state.triggerBtn.setAttribute('data-mode', mode);
+    }
+
+    function buildModal() {
+        var backdrop = document.createElement('div');
+        backdrop.className = 'ksw-modal-backdrop';
+        backdrop.setAttribute('data-open', 'false');
+        backdrop.setAttribute('aria-hidden', 'true');
+
+        var modal = document.createElement('div');
+        modal.className = 'ksw-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'ksw-modal-title');
+
+        var head = document.createElement('div');
+        head.className = 'ksw-modal-head';
+        var h3 = document.createElement('h3');
+        h3.id = 'ksw-modal-title';
+        h3.textContent = '⏰ Saat Görünüm Ayarları';
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'ksw-icon-close';
+        closeBtn.setAttribute('aria-label', 'Saat ayarlarını kapat');
+        closeBtn.textContent = '×';
+        head.appendChild(h3);
+        head.appendChild(closeBtn);
+        modal.appendChild(head);
+
+        var modeField = document.createElement('div');
+        modeField.className = 'ksw-field';
+        var modeTitle = document.createElement('div');
+        modeTitle.className = 'ksw-field-title';
+        modeTitle.textContent = 'Görünüm Modu';
+        modeField.appendChild(modeTitle);
+
+        var modesWrap = document.createElement('div');
+        modesWrap.className = 'ksw-modes';
+        for (var i = 0; i < MODES.length; i++) {
+            var m = MODES[i];
+            var lbl = document.createElement('label');
+            lbl.className = 'ksw-mode-opt';
+            var radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'ksw-mode';
+            radio.value = m.id;
+            radio.className = 'ksw-radio';
+            var txt = document.createElement('span');
+            txt.textContent = m.label;
+            lbl.appendChild(radio);
+            lbl.appendChild(txt);
+            modesWrap.appendChild(lbl);
+        }
+        modeField.appendChild(modesWrap);
+        modal.appendChild(modeField);
+
+        var scaleField = document.createElement('div');
+        scaleField.className = 'ksw-field';
+        var scaleTitle = document.createElement('div');
+        scaleTitle.className = 'ksw-field-title';
+        var scaleLbl = document.createElement('label');
+        scaleLbl.htmlFor = 'ksw-scale-slider';
+        scaleLbl.textContent = 'Saat Ölçeği (1 – 3)';
+        var scaleBadge = document.createElement('span');
+        scaleBadge.id = 'ksw-scale-badge';
+        scaleBadge.className = 'ksw-scale-val';
+        scaleBadge.textContent = state.scale.toFixed(1) + 'x';
+        scaleTitle.appendChild(scaleLbl);
+        scaleTitle.appendChild(scaleBadge);
+        scaleField.appendChild(scaleTitle);
+
+        var slider = document.createElement('input');
+        slider.type = 'range';
+        slider.id = 'ksw-scale-slider';
+        slider.className = 'ksw-range';
+        slider.min = '1';
+        slider.max = '3';
+        slider.step = '0.1';
+        slider.value = String(state.scale);
+        scaleField.appendChild(slider);
+
+        var ticks = document.createElement('div');
+        ticks.className = 'ksw-scale-ticks';
+        ticks.innerHTML = '<span>1.0x</span><span>2.0x</span><span>3.0x</span>';
+        scaleField.appendChild(ticks);
+        modal.appendChild(scaleField);
+
+        var actions = document.createElement('div');
+        actions.className = 'ksw-actions';
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'ksw-btn ksw-btn-ghost';
+        cancelBtn.textContent = 'İptal';
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'ksw-btn ksw-btn-primary';
+        saveBtn.textContent = 'Kaydet';
+        actions.appendChild(cancelBtn);
+        actions.appendChild(saveBtn);
+        modal.appendChild(actions);
+
+        backdrop.appendChild(modal);
+
+        addListener(slider, 'input', function () {
+            var val = clampScale(slider.value);
+            scaleBadge.textContent = val.toFixed(1) + 'x';
+            if (state.root) {
+                var prev = state.scale;
+                state.scale = val;
+                applyResponsiveLayout();
+                state.scale = prev;
+            }
+        });
+
+        addListener(modesWrap, 'change', function (e) {
+            if (e.target && e.target.name === 'ksw-mode' && VALID_MODES[e.target.value]) {
+                applyModeDom(e.target.value);
+                applyResponsiveLayout();
+            }
+        });
+
+        addListener(saveBtn, 'click', function () {
+            var checked = modal.querySelector('input[name="ksw-mode"]:checked');
+            var nextMode = checked && VALID_MODES[checked.value] ? checked.value : state.mode;
+            var nextScale = clampScale(slider.value);
+            state.mode = nextMode;
+            state.scale = nextScale;
+            applyModeDom(state.mode);
+            applyResponsiveLayout();
+            writeStorage(state.options.storageKey, { mode: state.mode, scale: state.scale });
+            closeModal(false);
+        });
+
+        addListener(cancelBtn, 'click', function () { closeModal(true); });
+        addListener(closeBtn, 'click', function () { closeModal(true); });
+        addListener(backdrop, 'click', function (e) {
+            if (e.target === backdrop) closeModal(true);
+        });
+        addListener(modal, 'keydown', function (e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeModal(true);
+                return;
+            }
+            if (e.key === 'Tab') {
+                var f = getFocusable(modal);
+                if (!f.length) return;
+                if (e.shiftKey && document.activeElement === f[0]) {
+                    e.preventDefault();
+                    f[f.length - 1].focus();
+                } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+                    e.preventDefault();
+                    f[0].focus();
+                }
+            }
+        });
+
+        return { backdrop: backdrop, modal: modal };
+    }
+
+    var KlasikSaatWidget = {
+        mount: function (opts) {
+            if (state.mounted) {
+                this.destroy();
+            }
+            opts = opts || {};
+            var storageKey = opts.storageKey || 'klasikSaatWidget.settings';
+            var defaultMode = VALID_MODES[opts.mode] ? opts.mode : 'digital-sec';
+            var defaultScale = clampScale(opts.scale !== undefined ? opts.scale : 2);
+            var saved = readStorage(storageKey);
+
+            state.options = {
+                storageKey: storageKey,
+                timeZone: opts.timeZone || 'Europe/Istanbul',
+                container: opts.container || document.body,
+                zIndex: opts.zIndex || 960,
+                avoidSelector: opts.avoidSelector || null
+            };
+            // Kullanıcının kayıtlı tercihi varsa yeni varsayılan bunu EZMEZ
+            state.mode = (saved && VALID_MODES[saved.mode]) ? saved.mode : defaultMode;
+            state.scale = (saved && saved.scale !== undefined) ? clampScale(saved.scale) : defaultScale;
+
+            injectStyles();
+
+            var root = document.createElement('div');
+            root.className = 'ksw-root';
+            root.style.setProperty('--ksw-z', String(state.options.zIndex));
+
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ksw-clock';
+            btn.setAttribute('data-mode', state.mode);
+            btn.title = 'Saat ayarlarını aç';
+
+            var dialWrap = document.createElement('span');
+            dialWrap.className = 'ksw-dial-wrap';
+            var dialParts = buildAnalogSvg();
+            dialWrap.appendChild(dialParts.svg);
+
+            var readout = document.createElement('span');
+            readout.className = 'ksw-readout';
+            var dateLine = document.createElement('span');
+            dateLine.className = 'ksw-date-line';
+            var timeLine = document.createElement('span');
+            timeLine.className = 'ksw-time-line';
+            var hmSpan = document.createElement('span');
+            hmSpan.className = 'ksw-hm';
+            var secSpan = document.createElement('span');
+            secSpan.className = 'ksw-sec';
+            timeLine.appendChild(hmSpan);
+            timeLine.appendChild(secSpan);
+            readout.appendChild(dateLine);
+            readout.appendChild(timeLine);
+
+            btn.appendChild(dialWrap);
+            btn.appendChild(readout);
+            root.appendChild(btn);
+
+            state.root = root;
+            state.triggerBtn = btn;
+            state.refs = {
+                hourHand: dialParts.hourHand,
+                minuteHand: dialParts.minuteHand,
+                secondHand: dialParts.secondHand,
+                hmSpan: hmSpan,
+                secSpan: secSpan,
+                dateLine: dateLine
+            };
+
+            var builtModal = buildModal();
+            state.modalBackdrop = builtModal.backdrop;
+            state.modalEl = builtModal.modal;
+
+            var host = state.options.container || document.body;
+            host.appendChild(root);
+            document.body.appendChild(state.modalBackdrop);
+
+            addListener(btn, 'click', function () { openModal(); });
+            addListener(global, 'resize', function () {
+                clearTimeout(state.resizeTimer);
+                state.resizeTimer = setTimeout(applyResponsiveLayout, 80);
+            });
+
+            state.mounted = true;
+            updateTick();
+            applyResponsiveLayout();
+            setTimeout(applyResponsiveLayout, 150);
+            state.timer = setInterval(updateTick, 1000);
+            return this;
+        },
+
+        setMode: function (mode) {
+            if (!VALID_MODES[mode]) return this;
+            state.mode = mode;
+            if (state.mounted) {
+                applyModeDom(mode);
+                applyResponsiveLayout();
+                writeStorage(state.options.storageKey, { mode: state.mode, scale: state.scale });
+            }
+            return this;
+        },
+
+        setScale: function (scale) {
+            state.scale = clampScale(scale);
+            if (state.mounted) {
+                applyResponsiveLayout();
+                writeStorage(state.options.storageKey, { mode: state.mode, scale: state.scale });
+            }
+            return this;
+        },
+
+        getSettings: function () {
+            return {
+                mode: state.mode,
+                scale: state.scale,
+                storageKey: state.options ? state.options.storageKey : 'klasikSaatWidget.settings',
+                timeZone: state.options ? state.options.timeZone : 'Europe/Istanbul'
+            };
+        },
+
+        reposition: function () {
+            applyResponsiveLayout();
+            return this;
+        },
+
+        destroy: function () {
+            if (state.timer) { clearInterval(state.timer); state.timer = null; }
+            if (state.resizeTimer) { clearTimeout(state.resizeTimer); state.resizeTimer = null; }
+            clearListeners();
+            if (state.root && state.root.parentNode) state.root.parentNode.removeChild(state.root);
+            if (state.modalBackdrop && state.modalBackdrop.parentNode) state.modalBackdrop.parentNode.removeChild(state.modalBackdrop);
+            var st = document.getElementById(STYLE_ID);
+            if (st && st.parentNode) st.parentNode.removeChild(st);
+            state.root = null;
+            state.triggerBtn = null;
+            state.modalBackdrop = null;
+            state.modalEl = null;
+            state.refs = null;
+            state.mounted = false;
+            return this;
+        }
+    };
+
+    global.KlasikSaatWidget = KlasikSaatWidget;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<!-- HİCRÎ / MİLADÎ TAKVİM VE ÖZEL GÜNLER MODÜLÜ (KaraaslanTakvimWidget) -->
+<script>
+(function (global) {
+    'use strict';
+
+    var STYLE_ID = 'kht-takvim-styles';
+    var DAY_MS = 86400000;
+    var GUN_ADLARI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    var AY_ADLARI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+    var MILADI_AY_ACIKLAMA = {
+        1: 'Ocak: Kışın en soğuk döneminde evlerde yakılan ocak/ateşten adını alır; yeni yılın ve planlamanın başlangıcıdır.',
+        2: 'Şubat: Süryanice "Şbat" kökünden gelir; kışın son demlerini ve yılın en kısa (artık yıllarda 29 gün) ayını simgeler.',
+        3: 'Mart: Roma takviminde yılın ilk ayı sayılan "Martius"tan gelir; baharın gelişini ve ekinoksu (21 Mart) müjdeler.',
+        4: 'Nisan: Süryanice "Nisanu" (ilk meyveler/bahar yağmurları) kökünden gelir; doğanın uyanış ayıdır.',
+        5: 'Mayıs: Bereket ve büyüme tanrıçası Maia’dan adını alır; baharın en canlı ve çiçekli dönemidir.',
+        6: 'Haziran: Süryanice "Hziran" (sıcak/hasat başlangıcı) kökünden gelir; yaz gündönümünü ve yazın başlangıcını getirir.',
+        7: 'Temmuz: Sümer/Süryani geleneğindeki "Tammuz"dan gelir; yılın en sıcak yaz günlerini ve hasat mevsimini temsil eder.',
+        8: 'Ağustos: Roma İmparatoru Augustus’tan adını alır; yazın olgunlaşma, ürün toplama ve tarihî zaferler ayıdır.',
+        9: 'Eylül: Süryanice "Elul" (üzüm bağbozumu) kökünden gelir; sonbahar ekinoksu ile serin günlerin başlangıcıdır.',
+        10: 'Ekim: Anadolu’da toprağa tohum ekme mevsiminden adını alır; sonbaharın ve Cumhuriyet coşkusunun ayıdır.',
+        11: 'Kasım: Arapça "kasm" (bölücü — yazı kıştan ayıran) kökünden gelir; kışa geçiş ve anma ayıdır.',
+        12: 'Aralık: İki yıl arasındaki geçiş/aralık dönemini ifade eder; kış gündönümü ile yılın kapanış ayıdır.'
+    };
+
+    var HICRI_AY_ACIKLAMA = {
+        1: 'Muharrem: Hicrî yılın ilk ve haram (saygın) aylarındandır; 10. günü Aşure Günü olarak idrak edilir.',
+        2: 'Safer: Hicrî yılın ikinci ayıdır; yolculuk, çalışma ve hareketlilik dönemi olarak bilinir.',
+        3: 'Rebiülevvel: "İlk bahar" anlamına gelir; Hz. Muhammed’in (s.a.v.) dünyaya teşrif ettiği Mevlid Kandili bu aydadır.',
+        4: 'Rebiülahir: "Son bahar" anlamına gelen, Hicrî yılın dördüncü ayıdır.',
+        5: 'Cemaziyelevvel: Hicrî yılın beşinci ayıdır; tarihî Arap takviminde suların donduğu soğuk döneme işaret ederdi.',
+        6: 'Cemaziyelahir: Hicrî yılın altıncı ve Üç Aylar’dan hemen önceki hazırlık ayıdır.',
+        7: 'Recep: Haram aylardan ve "Üç Aylar"ın ilkidir; Regaib ve Miraç kandilleri bu ayda idrak edilir.',
+        8: 'Şaban: Üç Aylar’ın ikincisi ve Ramazan’a hazırlık ayıdır; 15. gecesi Berat Kandili’dir.',
+        9: 'Ramazan: Kur’an-ı Kerim’in indirilmeye başlandığı, oruç ve paylaşma ayıdır; Kadir Gecesi bu aydadır.',
+        10: 'Şevval: Ramazan Bayramı ile başlayan, Hicrî yılın onuncu ayıdır.',
+        11: 'Zilkade: Haram (hürmetli) aylardan biri olup hac yolculuğuna hazırlık ayıdır.',
+        12: 'Zilhicce: Hac ibadetinin ve Kurban Bayramı’nın idrak edildiği, Hicrî yılın son ve haram ayıdır.'
+    };
+
+    // Doğrulanmış Türkiye Diyanet dini günleri tablosu (genişletilebilir: 2026, 2027, ...)
+    var verifiedTurkeyDates = {
+        2026: [
+            { date: '2026-01-15', title: 'Miraç Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının 27. gecesi idrak edilen mübarek gece.' },
+            { date: '2026-02-02', title: 'Berat Kandili', cat: 'dini', badge: 'Dini', desc: 'Şaban ayının 15. gecesi idrak edilen mübarek gece.' },
+            { date: '2026-02-19', title: 'Ramazan Başlangıcı', cat: 'dini', badge: 'Dini', desc: 'Mübarek Ramazan ayının ve oruç ibadetinin ilk günü.' },
+            { date: '2026-03-16', title: 'Kadir Gecesi', cat: 'dini', badge: 'Dini', desc: 'Ramazan ayının 27. gecesi; bin aydan hayırlı mübarek gece.' },
+            { date: '2026-03-19', title: 'Ramazan Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Ramazan ayının son günü (öğleden sonra yarım gün resmî tatil).' },
+            { date: '2026-03-20', title: 'Ramazan Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın birinci günü.' },
+            { date: '2026-03-21', title: 'Ramazan Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın ikinci günü.' },
+            { date: '2026-03-22', title: 'Ramazan Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın üçüncü günü.' },
+            { date: '2026-05-26', title: 'Kurban Bayramı Arifesi', cat: 'dini', badge: 'Yarım Gün Tatil', desc: 'Zilhicce’nin 9. günü (öğleden sonra yarım gün resmî tatil).' },
+            { date: '2026-05-27', title: 'Kurban Bayramı 1. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın birinci günü.' },
+            { date: '2026-05-28', title: 'Kurban Bayramı 2. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın ikinci günü.' },
+            { date: '2026-05-29', title: 'Kurban Bayramı 3. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın üçüncü günü.' },
+            { date: '2026-05-30', title: 'Kurban Bayramı 4. Gün', cat: 'dini', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın dördüncü günü.' },
+            { date: '2026-06-16', title: 'Hicrî Yılbaşı (1 Muharrem)', cat: 'dini', badge: 'Dini', desc: '1448 Hicrî yılının ilk günü.' },
+            { date: '2026-06-25', title: 'Aşure Günü', cat: 'dini', badge: 'Dini', desc: 'Muharrem ayının 10. günü.' },
+            { date: '2026-08-24', title: 'Mevlid Kandili', cat: 'dini', badge: 'Dini', desc: 'Hz. Peygamber’in (s.a.v.) dünyaya teşrif gecesi.' },
+            { date: '2026-12-10', title: 'Üç Ayların Başlangıcı ve Regaib Kandili', cat: 'dini', badge: 'Dini', desc: 'Recep ayının ilk günü ve mübarek Regaib gecesi.' }
+        ]
+    };
+
+    var hijriSupport = { umalqura: false, islamic: false, checked: false };
+    var hijriPartsFmt = null;
+    var hijriLabelFmt = null;
+    var yearEventsCache = {};
+
+    function checkHijriSupport() {
+        if (hijriSupport.checked) return hijriSupport;
+        hijriSupport.checked = true;
+        try {
+            hijriPartsFmt = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', {
+                day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'
+            });
+            hijriLabelFmt = new Intl.DateTimeFormat('tr-TR-u-ca-islamic-umalqura', {
+                day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+            });
+            var sample = hijriPartsFmt.formatToParts(new Date(Date.UTC(2026, 0, 15, 12)));
+            if (sample && sample.some(function (p) { return p.type === 'year' && parseInt(p.value, 10) < 1600; })) {
+                hijriSupport.umalqura = true;
+                return hijriSupport;
+            }
+        } catch (e) {}
+        try {
+            hijriPartsFmt = new Intl.DateTimeFormat('en-US-u-ca-islamic', {
+                day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'
+            });
+            hijriLabelFmt = new Intl.DateTimeFormat('tr-TR-u-ca-islamic', {
+                day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+            });
+            var sample2 = hijriPartsFmt.formatToParts(new Date(Date.UTC(2026, 0, 15, 12)));
+            if (sample2 && sample2.some(function (p) { return p.type === 'year' && parseInt(p.value, 10) < 1600; })) {
+                hijriSupport.islamic = true;
+                return hijriSupport;
+            }
+        } catch (e2) {}
+        hijriPartsFmt = null;
+        hijriLabelFmt = null;
+        return hijriSupport;
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function toNoonUtc(y, m, d) { return Date.UTC(y, m - 1, d, 12, 0, 0); }
+    function ymdFromUtc(ms) {
+        var dt = new Date(ms);
+        return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+    }
+    function parseYmd(ymd) {
+        var p = String(ymd).split('-');
+        return { y: parseInt(p[0], 10), m: parseInt(p[1], 10), d: parseInt(p[2], 10) };
+    }
+    function formatDMY(ymd) {
+        var p = parseYmd(ymd);
+        return pad2(p.d) + '.' + pad2(p.m) + '.' + p.y;
+    }
+    function weekdayOf(ymd) {
+        var p = parseYmd(ymd);
+        return GUN_ADLARI[new Date(toNoonUtc(p.y, p.m, p.d)).getUTCDay()];
+    }
+    function diffDays(fromYmd, toYmd) {
+        var a = parseYmd(fromYmd), b = parseYmd(toYmd);
+        return Math.round((toNoonUtc(b.y, b.m, b.d) - toNoonUtc(a.y, a.m, a.d)) / DAY_MS);
+    }
+    function addDaysYmd(ymd, delta) {
+        var p = parseYmd(ymd);
+        return ymdFromUtc(toNoonUtc(p.y, p.m, p.d) + delta * DAY_MS);
+    }
+
+    function getTodayYmd(timeZone) {
+        try {
+            var parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: timeZone || 'Europe/Istanbul',
+                year: 'numeric', month: '2-digit', day: '2-digit'
+            }).formatToParts(new Date());
+            var map = {};
+            parts.forEach(function (p) { map[p.type] = p.value; });
+            if (map.year && map.month && map.day) return map.year + '-' + map.month + '-' + map.day;
+        } catch (e) {}
+        var d = new Date();
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+
+    function getHijriParts(ymd) {
+        checkHijriSupport();
+        if (!hijriPartsFmt) return null;
+        try {
+            var p = parseYmd(ymd);
+            var parts = hijriPartsFmt.formatToParts(new Date(toNoonUtc(p.y, p.m, p.d)));
+            var map = {};
+            parts.forEach(function (x) { map[x.type] = x.value; });
+            return {
+                day: parseInt(map.day, 10) || 0,
+                month: parseInt(map.month, 10) || 0,
+                year: parseInt(map.year, 10) || 0
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function getHijriText(ymd) {
+        checkHijriSupport();
+        if (!hijriLabelFmt) return 'Hicrî takvim bu tarayıcıda desteklenmiyor';
+        try {
+            var p = parseYmd(ymd);
+            return hijriLabelFmt.format(new Date(toNoonUtc(p.y, p.m, p.d)));
+        } catch (e) {
+            return 'Hicrî tarih hesaplanamadı';
+        }
+    }
+
+    function nthWeekdayOfMonth(year, month, weekday, nth) {
+        var firstDow = new Date(toNoonUtc(year, month, 1)).getUTCDay();
+        var offset = (weekday - firstDow + 7) % 7;
+        var day = 1 + offset + (nth - 1) * 7;
+        return year + '-' + pad2(month) + '-' + pad2(day);
+    }
+
+    function computeAlgorithmicReligiousEvents(year) {
+        var out = [];
+        checkHijriSupport();
+        if (!hijriPartsFmt) return out;
+        var startMs = toNoonUtc(year, 1, 1);
+        var endMs = toNoonUtc(year, 12, 31);
+        var fixedHijri = {
+            '1-1': { title: 'Hicrî Yılbaşı (1 Muharrem)', badge: 'Dini', desc: 'Hicrî yeni yılın ilk günü.' },
+            '1-10': { title: 'Aşure Günü', badge: 'Dini', desc: 'Muharrem ayının 10. günü.' },
+            '3-11': { title: 'Mevlid Kandili', badge: 'Dini', desc: 'Rebiülevvel ayının 12. gecesi (akşam).' },
+            '7-1': { title: 'Üç Ayların Başlangıcı', badge: 'Dini', desc: 'Recep ayının ve Üç Aylar’ın ilk günü.' },
+            '7-26': { title: 'Miraç Kandili', badge: 'Dini', desc: 'Recep ayının 27. gecesi (akşam).' },
+            '8-14': { title: 'Berat Kandili', badge: 'Dini', desc: 'Şaban ayının 15. gecesi (akşam).' },
+            '9-1': { title: 'Ramazan Başlangıcı', badge: 'Dini', desc: 'Mübarek Ramazan ayının ilk günü.' },
+            '9-26': { title: 'Kadir Gecesi', badge: 'Dini', desc: 'Ramazan ayının 27. gecesi (akşam).' },
+            '10-1': { title: 'Ramazan Bayramı 1. Gün', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın birinci günü.' },
+            '10-2': { title: 'Ramazan Bayramı 2. Gün', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın ikinci günü.' },
+            '10-3': { title: 'Ramazan Bayramı 3. Gün', badge: 'Dini · Resmî Tatil', desc: 'Ramazan Bayramı’nın üçüncü günü.' },
+            '12-9': { title: 'Kurban Bayramı Arifesi', badge: 'Yarım Gün Tatil', desc: 'Zilhicce’nin 9. günü (öğleden sonra yarım gün tatil).' },
+            '12-10': { title: 'Kurban Bayramı 1. Gün', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın birinci günü.' },
+            '12-11': { title: 'Kurban Bayramı 2. Gün', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın ikinci günü.' },
+            '12-12': { title: 'Kurban Bayramı 3. Gün', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın üçüncü günü.' },
+            '12-13': { title: 'Kurban Bayramı 4. Gün', badge: 'Dini · Resmî Tatil', desc: 'Kurban Bayramı’nın dördüncü günü.' }
+        };
+
+        for (var ms = startMs; ms <= endMs; ms += DAY_MS) {
+            var ymd = ymdFromUtc(ms);
+            var hp = getHijriParts(ymd);
+            if (!hp) continue;
+            var key = hp.month + '-' + hp.day;
+            if (fixedHijri[key]) {
+                var item = fixedHijri[key];
+                out.push({
+                    date: ymd,
+                    title: item.title,
+                    cat: 'dini',
+                    badge: item.badge,
+                    desc: item.desc,
+                    source: 'Hesaplanan'
+                });
+            }
+            var tomorrowHp = getHijriParts(ymdFromUtc(ms + DAY_MS));
+            var dow = new Date(ms).getUTCDay();
+            // Regaib Kandili: Recep ayının ilk Cuma gecesi (Perşembe akşamı)
+            if (dow === 4 && tomorrowHp && tomorrowHp.month === 7 && tomorrowHp.day >= 1 && tomorrowHp.day <= 7) {
+                out.push({
+                    date: ymd,
+                    title: 'Regaib Kandili',
+                    cat: 'dini',
+                    badge: 'Dini',
+                    desc: 'Recep ayının ilk Cuma gecesi (Perşembe akşamı).',
+                    source: 'Hesaplanan'
+                });
+            }
+            // Ramazan Bayramı Arifesi: Ramazan'ın son günü (ertesi gün Şevval 1)
+            if (hp.month === 9 && tomorrowHp && tomorrowHp.month === 10 && tomorrowHp.day === 1) {
+                out.push({
+                    date: ymd,
+                    title: 'Ramazan Bayramı Arifesi',
+                    cat: 'dini',
+                    badge: 'Yarım Gün Tatil',
+                    desc: 'Ramazan ayının son günü (öğleden sonra yarım gün tatil).',
+                    source: 'Hesaplanan'
+                });
+            }
+        }
+        return out;
+    }
+
+    function getEventsForYear(year) {
+        if (yearEventsCache[year]) return yearEventsCache[year];
+        var events = [];
+
+        // 1. Dini Günler (doğrulanmış tablo öncelikli, yoksa hesaplanan)
+        if (Array.isArray(verifiedTurkeyDates[year])) {
+            verifiedTurkeyDates[year].forEach(function (ev) {
+                events.push({
+                    date: ev.date,
+                    title: ev.title,
+                    cat: 'dini',
+                    badge: ev.badge || 'Dini',
+                    desc: ev.desc || '',
+                    source: 'Doğrulanmış (Diyanet)'
+                });
+            });
+        } else {
+            events = events.concat(computeAlgorithmicReligiousEvents(year));
+        }
+
+        // 2. Ulusal / Resmî Tatiller ve Anma Günleri (10 Kasım Resmî Tatil DEĞİL, Anma Günüdür!)
+        var ulusal = [
+            { md: '01-01', title: 'Yılbaşı', badge: 'Resmî Tatil', desc: 'Miladî yeni yılın ilk günü (Resmî Tatil).' },
+            { md: '03-18', title: 'Çanakkale Zaferi ve Şehitleri Anma Günü', badge: 'Anma Günü', desc: '18 Mart Çanakkale Deniz Zaferi ve aziz şehitlerimizi anma günü.' },
+            { md: '04-23', title: 'Ulusal Egemenlik ve Çocuk Bayramı', badge: 'Resmî Tatil', desc: 'TBMM’nin açılışı ve dünya çocuklarına armağan edilen millî bayram.' },
+            { md: '05-01', title: 'Emek ve Dayanışma Günü', badge: 'Resmî Tatil', desc: '1 Mayıs Emek ve Dayanışma Günü (Resmî Tatil).' },
+            { md: '05-19', title: 'Atatürk’ü Anma, Gençlik ve Spor Bayramı', badge: 'Resmî Tatil', desc: 'Kurtuluş Savaşı’nın başlangıcı ve gençlik bayramı.' },
+            { md: '07-15', title: 'Demokrasi ve Millî Birlik Günü', badge: 'Resmî Tatil', desc: '15 Temmuz Demokrasi ve Millî Birlik Günü (Resmî Tatil).' },
+            { md: '08-30', title: 'Zafer Bayramı', badge: 'Resmî Tatil', desc: '30 Ağustos Başkomutanlık Meydan Muharebesi Zaferi.' },
+            { md: '10-28', title: 'Cumhuriyet Bayramı Arifesi', badge: 'Yarım Gün Tatil', desc: '29 Ekim Cumhuriyet Bayramı öncesi öğleden sonra yarım gün resmî tatil.' },
+            { md: '10-29', title: 'Cumhuriyet Bayramı', badge: 'Resmî Tatil', desc: 'Türkiye Cumhuriyeti’nin ilanı (28 Ekim öğleden sonra yarım gün tatil).' },
+            { md: '11-10', title: 'Atatürk’ü Anma Günü', badge: 'Anma Günü', desc: 'Gazi Mustafa Kemal Atatürk’ü saygı ve rahmetle anma günü (Resmî tatil değildir).' },
+            { md: '11-24', title: 'Öğretmenler Günü', badge: 'Özel Gün', desc: 'Başöğretmen Atatürk ve tüm öğretmenlerimize adanan kutlama günü.' }
+        ];
+        ulusal.forEach(function (u) {
+            events.push({
+                date: year + '-' + u.md,
+                title: u.title,
+                cat: 'ulusal',
+                badge: u.badge,
+                desc: u.desc,
+                source: 'Sabit'
+            });
+        });
+
+        // 3. Dünya Günleri (Sabit + Değişken tarihli Anneler/Babalar Günü)
+        var dunya = [
+            { date: year + '-03-08', title: 'Dünya Kadınlar Günü', desc: 'Kadın hakları ve emeğine dikkat çekilen uluslararası gün.' },
+            { date: year + '-03-21', title: 'Dünya Ormancılık Günü / Nevruz', desc: 'Baharın başlangıcı Nevruz ve ormanların korunması günü.' },
+            { date: year + '-03-22', title: 'Dünya Su Günü', desc: 'Temiz su kaynaklarının korunması farkındalık günü.' },
+            { date: year + '-04-07', title: 'Dünya Sağlık Günü', desc: 'Küresel sağlık bilinci ve sağlıklı yaşam günü.' },
+            { date: year + '-04-22', title: 'Dünya Günü', desc: 'Gezegenimizi ve doğayı koruma farkındalık günü.' },
+            { date: nthWeekdayOfMonth(year, 5, 0, 2), title: 'Anneler Günü', desc: 'Mayıs ayının 2. Pazar günü kutlanan özel gün.' },
+            { date: year + '-06-05', title: 'Dünya Çevre Günü', desc: 'Çevre bilinci ve sürdürülebilir yaşam farkındalık günü.' },
+            { date: nthWeekdayOfMonth(year, 6, 0, 3), title: 'Babalar Günü', desc: 'Haziran ayının 3. Pazar günü kutlanan özel gün.' },
+            { date: year + '-10-05', title: 'Dünya Öğretmenler Günü', desc: 'UNESCO tarafından ilan edilen uluslararası öğretmenler günü.' },
+            { date: year + '-10-16', title: 'Dünya Gıda Günü', desc: 'Gıda güvenliği ve israfı önleme farkındalık günü.' },
+            { date: year + '-11-20', title: 'Dünya Çocuk Hakları Günü', desc: 'Çocuk haklarının korunmasına yönelik uluslararası gün.' },
+            { date: year + '-12-03', title: 'Dünya Engelliler Günü', desc: 'Erişilebilirlik ve toplumsal farkındalık günü.' },
+            { date: year + '-12-10', title: 'Dünya İnsan Hakları Günü', desc: 'İnsan Hakları Evrensel Beyannamesi’nin kabul edildiği gün.' }
+        ];
+        dunya.forEach(function (w) {
+            events.push({
+                date: w.date,
+                title: w.title,
+                cat: 'dunya',
+                badge: 'Dünya Günü',
+                desc: w.desc,
+                source: 'Sabit'
+            });
+        });
+
+        events.sort(function (a, b) { return a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'tr'); });
+        yearEventsCache[year] = events;
+        return events;
+    }
+
+    function getEventsOnDate(ymd) {
+        var y = parseYmd(ymd).y;
+        return getEventsForYear(y).filter(function (ev) { return ev.date === ymd; });
+    }
+
+    function getWindowEvents(todayYmd) {
+        var y = parseYmd(todayYmd).y;
+        var endYmd = addDaysYmd(todayYmd, 365);
+        var yearStart = y + '-01-01';
+        var combined = getEventsForYear(y).concat(getEventsForYear(y + 1));
+        var past = [], upcoming = [];
+        for (var i = 0; i < combined.length; i++) {
+            var ev = combined[i];
+            if (ev.date >= yearStart && ev.date < todayYmd) {
+                past.push(ev);
+            } else if (ev.date >= todayYmd && ev.date <= endYmd) {
+                upcoming.push(ev);
+            }
+        }
+        return { past: past, upcoming: upcoming, yearStart: yearStart, endYmd: endYmd };
+    }
+
+    function countdownText(days) {
+        if (days === 0) return 'Bugün';
+        if (days === 1) return 'Yarın';
+        if (days > 1) return days + ' gün sonra';
+        if (days === -1) return 'Dün';
+        return Math.abs(days) + ' gün önce';
+    }
+
+    var state = {
+        mounted: false,
+        timeZone: 'Europe/Istanbul',
+        todayYmd: '',
+        viewYear: 2026,
+        viewMonth: 12,
+        selectedYmd: '',
+        filter: 'all',
+        pastExpanded: false,
+        pillBtn: null,
+        modalBackdrop: null,
+        modalEl: null,
+        lastFocus: null,
+        dayCheckTimer: null
+    };
+
+    function injectStyles() {
+        if (document.getElementById(STYLE_ID)) return;
+        var st = document.createElement('style');
+        st.id = STYLE_ID;
+        st.textContent = [
+            '.kht-pill{position:fixed;bottom:16px;left:266px;z-index:950;max-width:min(460px,calc(100vw - 290px));width:auto;appearance:none;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 14px;border-radius:16px;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);box-shadow:0 8px 22px rgba(2,6,23,0.14);cursor:pointer;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.8rem;line-height:1.25;overflow-wrap:anywhere;transition:border-color .18s ease,box-shadow .18s ease,background .2s ease;}',
+            'body[data-theme="gece"] .kht-pill{background:#111e30;color:#eaf1fb;border-color:#22324d;box-shadow:0 8px 24px rgba(0,0,0,0.45);}',
+            '.kht-pill:hover{border-color:var(--primary,#286ce8);box-shadow:0 10px 26px rgba(40,108,232,0.2);}',
+            '.kht-pill:focus-visible,.kht-btn:focus-visible,.kht-day:focus-visible,.kht-filter-btn:focus-visible,.kht-past-toggle:focus-visible,.kht-ev-btn:focus-visible{outline:2px solid var(--primary,#286ce8);outline-offset:2px;}',
+            '.kht-pill-row{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}',
+            '.kht-pill-greg{font-weight:800;color:var(--text-main,#1d2e47);}',
+            '.kht-pill-sep{opacity:.4;}',
+            '.kht-pill-hijri{font-weight:700;color:var(--primary,#286ce8);}',
+            '.kht-pill-next{font-size:.74rem;font-weight:700;color:var(--text-muted,#64748b);width:100%;}',
+            '.kht-pill-next strong{color:var(--text-main,#1d2e47);}',
+            '@media (max-width:980px){.kht-pill{left:16px;max-width:calc(100vw - 32px);padding:8px 12px;font-size:.75rem;}}',
+            '.kht-modal-backdrop{position:fixed;inset:0;z-index:2600;background:rgba(4,9,20,0.72);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}',
+            '.kht-modal-backdrop[data-open="true"]{display:flex;}',
+            '.kht-modal{width:min(1040px,96vw);max-height:92vh;overflow-y:auto;background:var(--card-bg,#ffffff);color:var(--text-main,#1d2e47);border:1.5px solid var(--v35-stroke,#cbd5e1);border-radius:16px;padding:18px;box-shadow:0 24px 56px rgba(0,0,0,0.4);box-sizing:border-box;}',
+            'body[data-theme="gece"] .kht-modal{background:#111e30;color:#eaf1fb;border-color:#22324d;}',
+            '.kht-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--v35-stroke,#e2e8f0);}',
+            '.kht-modal-head h2{margin:0;font-size:1.12rem;font-weight:900;color:var(--text-main,#1d2e47);border:none;padding:0;}',
+            '.kht-close{appearance:none;background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border:1px solid var(--v35-stroke,#cbd5e1);border-radius:8px;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;}',
+            'body[data-theme="gece"] .kht-close{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
+            '.kht-cols{display:grid;grid-template-columns:minmax(310px,1.05fr) minmax(320px,1fr);gap:18px;align-items:start;}',
+            '@media (max-width:860px){.kht-cols{grid-template-columns:1fr;}}',
+            '.kht-cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}',
+            '.kht-cal-title{font-size:1rem;font-weight:900;color:var(--text-main,#1d2e47);text-align:center;flex:1;}',
+            '.kht-nav-btns{display:flex;gap:5px;}',
+            '.kht-btn{appearance:none;background:var(--bg,#f1f5f9);color:var(--text-main,#1d2e47);border:1px solid var(--v35-stroke,#cbd5e1);border-radius:8px;padding:6px 10px;font-size:.76rem;font-weight:700;cursor:pointer;}',
+            'body[data-theme="gece"] .kht-btn{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
+            '.kht-btn:hover{border-color:var(--primary,#286ce8);}',
+            '.kht-btn-today{background:var(--primary,#286ce8);color:#fff;border-color:var(--primary,#286ce8);}',
+            '.kht-dow,.kht-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
+            '.kht-dow span{text-align:center;font-size:.72rem;font-weight:800;color:var(--text-muted,#64748b);padding:4px 0;}',
+            '.kht-day{appearance:none;min-height:54px;padding:5px 2px;border-radius:9px;border:1px solid var(--v35-stroke,#e2e8f0);background:var(--bg,#f8fafc);color:var(--text-main,#1d2e47);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;}',
+            'body[data-theme="gece"] .kht-day{background:#0b1220;border-color:#22324d;color:#eaf1fb;}',
+            '.kht-day:hover:not(:disabled){border-color:var(--primary,#286ce8);}',
+            '.kht-day:disabled{opacity:.25;cursor:default;}',
+            '.kht-day strong{font-size:.86rem;line-height:1.1;}',
+            '.kht-day small{font-size:.62rem;color:var(--text-muted,#64748b);line-height:1;}',
+            '.kht-day.kht-today{box-shadow:inset 0 0 0 2px var(--primary,#286ce8);}',
+            '.kht-day.kht-selected{background:var(--primary,#286ce8) !important;color:#fff !important;border-color:var(--primary,#286ce8) !important;}',
+            '.kht-day.kht-selected small{color:rgba(255,255,255,0.88) !important;}',
+            '.kht-dots{display:flex;gap:3px;min-height:5px;align-items:center;}',
+            '.kht-dot{width:5px;height:5px;border-radius:50%;display:inline-block;}',
+            '.kht-dot-dini{background:#f59e0b;}.kht-dot-ulusal{background:#ef4444;}.kht-dot-dunya{background:#10b981;}',
+            '.kht-day.kht-selected .kht-dot{background:#fff;}',
+            '.kht-info-stack{display:flex;flex-direction:column;gap:8px;margin-top:12px;}',
+            '.kht-info-box{background:var(--bg,#f8fafc);border:1px solid var(--v35-stroke,#e2e8f0);border-radius:10px;padding:9px 11px;font-size:.77rem;line-height:1.4;}',
+            'body[data-theme="gece"] .kht-info-box{background:#0b1220;border-color:#22324d;}',
+            '.kht-info-box b{display:block;font-size:.73rem;color:var(--primary,#286ce8);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px;}',
+            '.kht-warn{margin-top:10px;font-size:.71rem;color:var(--text-muted,#64748b);line-height:1.4;}',
+            '.kht-right{display:flex;flex-direction:column;gap:10px;min-width:0;}',
+            '.kht-filters{display:flex;flex-wrap:wrap;gap:6px;}',
+            '.kht-filter-btn{appearance:none;border:1px solid var(--v35-stroke,#cbd5e1);background:var(--bg,#f8fafc);color:var(--text-main,#1d2e47);border-radius:999px;padding:5px 10px;font-size:.73rem;font-weight:700;cursor:pointer;}',
+            'body[data-theme="gece"] .kht-filter-btn{background:#0b1220;color:#eaf1fb;border-color:#22324d;}',
+            '.kht-filter-btn[aria-pressed="true"]{background:var(--primary,#286ce8);color:#fff;border-color:var(--primary,#286ce8);}',
+            '.kht-list-scroll{max-height:540px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;}',
+            '.kht-past-toggle{appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;border:1px dashed var(--v35-stroke,#94a3b8);background:var(--bg,#f8fafc);color:var(--text-muted,#475569);font-size:.77rem;font-weight:800;cursor:pointer;text-align:left;}',
+            'body[data-theme="gece"] .kht-past-toggle{background:#0b1220;border-color:#33486b;color:#94a8c4;}',
+            '.kht-past-toggle:hover{border-color:var(--primary,#286ce8);color:var(--text-main,#1d2e47);}',
+            '.kht-past-panel{display:flex;flex-direction:column;gap:6px;padding-left:6px;border-left:2px solid var(--v35-stroke,#cbd5e1);}',
+            '.kht-past-panel[hidden]{display:none;}',
+            '.kht-section-lbl{font-size:.72rem;font-weight:800;color:var(--text-muted,#64748b);letter-spacing:.3px;margin:2px 0;}',
+            '.kht-ev-btn{appearance:none;width:100%;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid var(--v35-stroke,#e2e8f0);background:var(--bg,#f8fafc);color:var(--text-main,#1d2e47);cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .15s ease;}',
+            'body[data-theme="gece"] .kht-ev-btn{background:#0b1220;border-color:#22324d;color:#eaf1fb;}',
+            '.kht-ev-btn:hover{border-color:var(--primary,#286ce8);}',
+            '.kht-ev-btn.kht-item-nearest{border-color:var(--primary,#286ce8);background:rgba(40,108,232,0.08);box-shadow:inset 3px 0 0 var(--primary,#286ce8);}',
+            'body[data-theme="gece"] .kht-ev-btn.kht-item-nearest{background:rgba(40,108,232,0.18);}',
+            '.kht-ev-btn.kht-item-past{opacity:.82;}',
+            '.kht-ev-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}',
+            '.kht-ev-title{font-size:.83rem;font-weight:800;color:var(--text-main,#1d2e47);}',
+            '.kht-ev-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.71rem;color:var(--text-muted,#64748b);}',
+            '.kht-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:.66rem;font-weight:800;white-space:nowrap;}',
+            '.kht-badge-dini{background:rgba(245,158,11,0.16);color:#b45309;}',
+            'body[data-theme="gece"] .kht-badge-dini{background:rgba(245,158,11,0.22);color:#fcd34d;}',
+            '.kht-badge-ulusal{background:rgba(239,68,68,0.14);color:#b91c1c;}',
+            'body[data-theme="gece"] .kht-badge-ulusal{background:rgba(239,68,68,0.22);color:#fca5a5;}',
+            '.kht-badge-dunya{background:rgba(16,185,129,0.15);color:#047857;}',
+            'body[data-theme="gece"] .kht-badge-dunya{background:rgba(16,185,129,0.22);color:#6ee7b7;}',
+            '.kht-badge-count{background:rgba(40,108,232,0.14);color:#1d4ed8;}',
+            'body[data-theme="gece"] .kht-badge-count{background:rgba(40,108,232,0.28);color:#93c5fd;}',
+            '.kht-badge-past{background:rgba(100,116,139,0.16);color:var(--text-muted,#64748b);}',
+            '.kht-badge-src{font-size:.63rem;padding:1px 6px;border-radius:6px;border:1px solid var(--v35-stroke,#cbd5e1);color:var(--text-muted,#64748b);}',
+            '@media (prefers-reduced-motion:reduce){.kht-pill,.kht-ev-btn{transition:none;}}'
+        ].join('\n');
+        document.head.appendChild(st);
+    }
+
+    function updatePill() {
+        if (!state.pillBtn) return;
+        var today = state.todayYmd;
+        var dmy = formatDMY(today);
+        var wd = weekdayOf(today);
+        var hijriStr = getHijriText(today);
+        var win = getWindowEvents(today);
+        var nextEv = win.upcoming[0] || null;
+        var nextHtml = '';
+        if (nextEv) {
+            var d = diffDays(today, nextEv.date);
+            var prefix = d === 0 ? 'Bugün' : (d === 1 ? 'Yarın' : (d + ' gün sonra'));
+            nextHtml = '<span class="kht-pill-next">📌 ' + prefix + ': <strong>' + escapeTxt(nextEv.title) + '</strong></span>';
+        }
+        state.pillBtn.innerHTML =
+            '<span class="kht-pill-row">' +
+                '<span class="kht-pill-greg">📅 ' + escapeTxt(dmy + ' ' + wd) + '</span>' +
+                '<span class="kht-pill-sep" aria-hidden="true">•</span>' +
+                '<span class="kht-pill-hijri">🌙 ' + escapeTxt(hijriStr) + '</span>' +
+            '</span>' + nextHtml;
+        state.pillBtn.setAttribute('aria-label', 'Takvim: ' + dmy + ' ' + wd + ', ' + hijriStr + (nextEv ? '. Sıradaki özel gün: ' + nextEv.title : '') + '. Detaylı takvimi aç');
+        if (global.KlasikSaatWidget && typeof global.KlasikSaatWidget.reposition === 'function') {
+            global.KlasikSaatWidget.reposition();
+        }
+    }
+
+    function escapeTxt(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function renderCalendarGrid() {
+        if (!state.modalEl) return;
+        var titleEl = state.modalEl.querySelector('#kht-cal-title');
+        var gridEl = state.modalEl.querySelector('#kht-cal-grid');
+        if (!titleEl || !gridEl) return;
+
+        titleEl.textContent = AY_ADLARI[state.viewMonth - 1] + ' ' + state.viewYear;
+        gridEl.innerHTML = '';
+
+        var firstDow = new Date(toNoonUtc(state.viewYear, state.viewMonth, 1)).getUTCDay();
+        var mondayOffset = (firstDow + 6) % 7;
+        var daysInMonth = new Date(Date.UTC(state.viewYear, state.viewMonth, 0, 12)).getUTCDate();
+
+        for (var e = 0; e < mondayOffset; e++) {
+            var emptyBtn = document.createElement('button');
+            emptyBtn.type = 'button';
+            emptyBtn.className = 'kht-day';
+            emptyBtn.disabled = true;
+            emptyBtn.setAttribute('aria-hidden', 'true');
+            gridEl.appendChild(emptyBtn);
+        }
+
+        for (var day = 1; day <= daysInMonth; day++) {
+            (function (dNum) {
+                var ymd = state.viewYear + '-' + pad2(state.viewMonth) + '-' + pad2(dNum);
+                var hp = getHijriParts(ymd);
+                var evs = getEventsOnDate(ymd);
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'kht-day' + (ymd === state.todayYmd ? ' kht-today' : '') + (ymd === state.selectedYmd ? ' kht-selected' : '');
+                btn.setAttribute('aria-pressed', ymd === state.selectedYmd ? 'true' : 'false');
+                var label = formatDMY(ymd) + ' ' + weekdayOf(ymd) + (hp ? ', Hicrî ' + hp.day : '') + (evs.length ? ' — ' + evs.map(function (x) { return x.title; }).join(', ') : '');
+                btn.setAttribute('aria-label', label);
+
+                var cats = {};
+                evs.forEach(function (x) { cats[x.cat] = true; });
+                var dots = '';
+                if (cats.dini) dots += '<span class="kht-dot kht-dot-dini" title="Dini Gün"></span>';
+                if (cats.ulusal) dots += '<span class="kht-dot kht-dot-ulusal" title="Ulusal / Resmî / Anma"></span>';
+                if (cats.dunya) dots += '<span class="kht-dot kht-dot-dunya" title="Dünya Günü"></span>';
+
+                btn.innerHTML = '<strong>' + dNum + '</strong><small>' + (hp ? (hp.day + ' H') : '—') + '</small><span class="kht-dots">' + dots + '</span>';
+                btn.addEventListener('click', function () {
+                    state.selectedYmd = ymd;
+                    renderCalendarGrid();
+                    renderInfoPanels();
+                });
+                gridEl.appendChild(btn);
+            })(day);
+        }
+    }
+
+    function renderInfoPanels() {
+        if (!state.modalEl) return;
+        var sel = state.selectedYmd || state.todayYmd;
+        var p = parseYmd(sel);
+        var hp = getHijriParts(sel);
+        var hijriFull = getHijriText(sel);
+        var evs = getEventsOnDate(sel);
+
+        var miladiBox = state.modalEl.querySelector('#kht-info-miladi');
+        var hicriBox = state.modalEl.querySelector('#kht-info-hicri');
+        var gunBox = state.modalEl.querySelector('#kht-info-gun');
+
+        if (miladiBox) {
+            miladiBox.innerHTML = '<b>Miladî Ay Kökeni (' + escapeTxt(AY_ADLARI[p.m - 1]) + ')</b>' + escapeTxt(MILADI_AY_ACIKLAMA[p.m] || '');
+        }
+        if (hicriBox) {
+            var hDesc = (hp && HICRI_AY_ACIKLAMA[hp.month]) ? HICRI_AY_ACIKLAMA[hp.month] : 'Tarayıcınız Hicrî takvim dönüşümünü desteklemediği için Hicrî ay açıklaması gösterilemedi.';
+            hicriBox.innerHTML = '<b>Hicrî Ayın Anlamı (' + escapeTxt(hijriFull) + ')</b>' + escapeTxt(hDesc);
+        }
+        if (gunBox) {
+            var head = '<b>Seçilen Gün — ' + escapeTxt(formatDMY(sel) + ' ' + weekdayOf(sel)) + '</b>';
+            if (!evs.length) {
+                gunBox.innerHTML = head + 'Bu tarih için kayıtlı özel gün bulunmuyor. Hicrî karşılığı: ' + escapeTxt(hijriFull) + '.';
+            } else {
+                gunBox.innerHTML = head + evs.map(function (ev) {
+                    var srcTag = ev.cat === 'dini' ? ' (' + ev.source + ')' : '';
+                    return '<div style="margin-top:4px;"><strong>• ' + escapeTxt(ev.title) + '</strong> [' + escapeTxt(ev.badge) + escapeTxt(srcTag) + ']<br><span>' + escapeTxt(ev.desc) + '</span></div>';
+                }).join('');
+            }
+        }
+    }
+
+    function createEventButton(ev, isPast, isNearest) {
+        var d = diffDays(state.todayYmd, ev.date);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kht-ev-btn' + (isNearest ? ' kht-item-nearest' : '') + (isPast ? ' kht-item-past' : '');
+        var catClass = ev.cat === 'dini' ? 'kht-badge-dini' : (ev.cat === 'ulusal' ? 'kht-badge-ulusal' : 'kht-badge-dunya');
+        var countBadge = isPast
+            ? '<span class="kht-badge kht-badge-past">' + escapeTxt(countdownText(d)) + '</span>'
+            : '<span class="kht-badge kht-badge-count">' + escapeTxt(countdownText(d)) + '</span>';
+        var srcBadge = ev.cat === 'dini' ? '<span class="kht-badge-src">' + escapeTxt(ev.source) + '</span>' : '';
+
+        btn.innerHTML =
+            '<div class="kht-ev-top"><span class="kht-ev-title">' + escapeTxt(ev.title) + '</span>' + countBadge + '</div>' +
+            '<div class="kht-ev-meta">' +
+                '<span>📅 ' + escapeTxt(formatDMY(ev.date) + ' · ' + weekdayOf(ev.date)) + '</span>' +
+                '<span class="kht-badge ' + catClass + '">' + escapeTxt(ev.badge) + '</span>' +
+                srcBadge +
+            '</div>';
+
+        btn.addEventListener('click', function () {
+            var p = parseYmd(ev.date);
+            state.viewYear = p.y;
+            state.viewMonth = p.m;
+            state.selectedYmd = ev.date;
+            renderCalendarGrid();
+            renderInfoPanels();
+        });
+        return btn;
+    }
+
+    function renderSpecialDaysList() {
+        if (!state.modalEl) return;
+        var listRoot = state.modalEl.querySelector('#kht-list-scroll');
+        if (!listRoot) return;
+        listRoot.innerHTML = '';
+
+        var filterBtns = state.modalEl.querySelectorAll('.kht-filter-btn');
+        for (var i = 0; i < filterBtns.length; i++) {
+            filterBtns[i].setAttribute('aria-pressed', filterBtns[i].getAttribute('data-filter') === state.filter ? 'true' : 'false');
+        }
+
+        var win = getWindowEvents(state.todayYmd);
+        var match = function (ev) { return state.filter === 'all' || ev.cat === state.filter; };
+        var pastFiltered = win.past.filter(match);
+        var upcomingFiltered = win.upcoming.filter(match);
+        var curYear = parseYmd(state.todayYmd).y;
+
+        // 1. Üstte Varsayılan Olarak Kapalı "Geçmiş Özel Günler" Çekmecesi (+ / −)
+        var pastToggle = document.createElement('button');
+        pastToggle.type = 'button';
+        pastToggle.className = 'kht-past-toggle';
+        pastToggle.setAttribute('aria-expanded', state.pastExpanded ? 'true' : 'false');
+        pastToggle.setAttribute('aria-controls', 'kht-past-panel');
+        var prefix = state.pastExpanded ? '−' : '+';
+        pastToggle.innerHTML = '<span>' + prefix + ' Geçmiş Özel Günler (01.01.' + curYear + ' – Dün)</span><strong>(' + pastFiltered.length + ')</strong>';
+
+        var pastPanel = document.createElement('div');
+        pastPanel.id = 'kht-past-panel';
+        pastPanel.className = 'kht-past-panel';
+        if (!state.pastExpanded) pastPanel.hidden = true;
+
+        if (!pastFiltered.length) {
+            var emptyPast = document.createElement('div');
+            emptyPast.style.cssText = 'font-size:.75rem;color:var(--text-muted);padding:6px 4px;';
+            emptyPast.textContent = 'Bu filtre için yıl başından düne kadar geçmiş özel gün yok.';
+            pastPanel.appendChild(emptyPast);
+        } else {
+            for (var pIdx = 0; pIdx < pastFiltered.length; pIdx++) {
+                pastPanel.appendChild(createEventButton(pastFiltered[pIdx], true, false));
+            }
+        }
+
+        pastToggle.addEventListener('click', function () {
+            state.pastExpanded = !state.pastExpanded;
+            pastToggle.setAttribute('aria-expanded', state.pastExpanded ? 'true' : 'false');
+            pastToggle.innerHTML = '<span>' + (state.pastExpanded ? '−' : '+') + ' Geçmiş Özel Günler (01.01.' + curYear + ' – Dün)</span><strong>(' + pastFiltered.length + ')</strong>';
+            pastPanel.hidden = !state.pastExpanded;
+        });
+
+        listRoot.appendChild(pastToggle);
+        listRoot.appendChild(pastPanel);
+
+        // 2. Ana Liste: Bugünden İtibaren Tam 1 Yıllık (365 Günlük) Yaklaşan Özel Günler
+        var secLbl = document.createElement('div');
+        secLbl.className = 'kht-section-lbl';
+        secLbl.textContent = 'Yaklaşan Özel Günler (' + formatDMY(state.todayYmd) + ' – ' + formatDMY(win.endYmd) + ') · ' + upcomingFiltered.length + ' gün';
+        listRoot.appendChild(secLbl);
+
+        if (!upcomingFiltered.length) {
+            var emptyUp = document.createElement('div');
+            emptyUp.style.cssText = 'font-size:.78rem;color:var(--text-muted);padding:12px;text-align:center;';
+            emptyUp.textContent = 'Bu filtrede önümüzdeki 365 gün için kayıtlı özel gün bulunamadı.';
+            listRoot.appendChild(emptyUp);
+        } else {
+            for (var uIdx = 0; uIdx < upcomingFiltered.length; uIdx++) {
+                listRoot.appendChild(createEventButton(upcomingFiltered[uIdx], false, uIdx === 0));
+            }
+        }
+    }
+
+    function getFocusable(container) {
+        return Array.prototype.slice.call(
+            container.querySelectorAll('button:not([disabled]),[tabindex]:not([tabindex="-1"])')
+        );
+    }
+
+    function openModal() {
+        if (!state.modalBackdrop || !state.modalEl) return;
+        state.lastFocus = document.activeElement;
+        state.todayYmd = getTodayYmd(state.timeZone);
+        state.pastExpanded = false; // Modal açıldığında geçmiş çekmece varsayılan KAPALI
+        var p = parseYmd(state.todayYmd);
+        state.viewYear = p.y;
+        state.viewMonth = p.m;
+        state.selectedYmd = state.todayYmd;
+
+        renderCalendarGrid();
+        renderInfoPanels();
+        renderSpecialDaysList();
+
+        state.modalBackdrop.setAttribute('data-open', 'true');
+        state.modalBackdrop.setAttribute('aria-hidden', 'false');
+        var closeBtn = state.modalEl.querySelector('.kht-close');
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeModal() {
+        if (!state.modalBackdrop) return;
+        state.modalBackdrop.setAttribute('data-open', 'false');
+        state.modalBackdrop.setAttribute('aria-hidden', 'true');
+        if (state.lastFocus && typeof state.lastFocus.focus === 'function') {
+            try { state.lastFocus.focus(); } catch (e) {}
+        }
+    }
+
+    function buildModal() {
+        var backdrop = document.createElement('div');
+        backdrop.className = 'kht-modal-backdrop';
+        backdrop.setAttribute('data-open', 'false');
+        backdrop.setAttribute('aria-hidden', 'true');
+
+        var modal = document.createElement('div');
+        modal.className = 'kht-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'kht-modal-title');
+
+        modal.innerHTML =
+            '<div class="kht-modal-head">' +
+                '<h2 id="kht-modal-title">📅 Hicrî &amp; Miladî Takvim ve Özel Günler</h2>' +
+                '<button type="button" class="kht-close" aria-label="Takvim penceresini kapat">×</button>' +
+            '</div>' +
+            '<div class="kht-cols">' +
+                '<div class="kht-left">' +
+                    '<div class="kht-cal-nav">' +
+                        '<div class="kht-nav-btns"><button type="button" class="kht-btn" id="kht-prev-month" aria-label="Önceki ay">◀ Önceki</button></div>' +
+                        '<div class="kht-cal-title" id="kht-cal-title"></div>' +
+                        '<div class="kht-nav-btns">' +
+                            '<button type="button" class="kht-btn kht-btn-today" id="kht-today-btn">Bugün</button>' +
+                            '<button type="button" class="kht-btn" id="kht-next-month" aria-label="Sonraki ay">Sonraki ▶</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="kht-dow"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>' +
+                    '<div class="kht-grid" id="kht-cal-grid" role="grid" aria-label="Aylık takvim"></div>' +
+                    '<div class="kht-info-stack">' +
+                        '<div class="kht-info-box" id="kht-info-miladi"></div>' +
+                        '<div class="kht-info-box" id="kht-info-hicri"></div>' +
+                        '<div class="kht-info-box" id="kht-info-gun"></div>' +
+                    '</div>' +
+                    '<p class="kht-warn">ℹ️ 2026 yılı dini günleri Diyanet verisiyle doğrulanmıştır; diğer yıllar çevrimdışı Umm al-Qura algoritmasıyla hesaplanır. Hicrî hesaplama ile resmî takvim arasında gözlemsel veya yöntemsel olarak yaklaşık 1 günlük fark oluşabilir.</p>' +
+                '</div>' +
+                '<div class="kht-right">' +
+                    '<div class="kht-filters" role="group" aria-label="Özel gün filtreleri">' +
+                        '<button type="button" class="kht-filter-btn" data-filter="all" aria-pressed="true">Tümü</button>' +
+                        '<button type="button" class="kht-filter-btn" data-filter="dini" aria-pressed="false">Dini Gün ve Geceler</button>' +
+                        '<button type="button" class="kht-filter-btn" data-filter="ulusal" aria-pressed="false">Ulusal / Resmî / Anma</button>' +
+                        '<button type="button" class="kht-filter-btn" data-filter="dunya" aria-pressed="false">Dünya Günleri</button>' +
+                    '</div>' +
+                    '<div class="kht-list-scroll" id="kht-list-scroll"></div>' +
+                '</div>' +
+            '</div>';
+
+        backdrop.appendChild(modal);
+
+        modal.querySelector('.kht-close').addEventListener('click', closeModal);
+        backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeModal(); });
+
+        modal.querySelector('#kht-prev-month').addEventListener('click', function () {
+            state.viewMonth -= 1;
+            if (state.viewMonth < 1) { state.viewMonth = 12; state.viewYear -= 1; }
+            renderCalendarGrid();
+        });
+        modal.querySelector('#kht-next-month').addEventListener('click', function () {
+            state.viewMonth += 1;
+            if (state.viewMonth > 12) { state.viewMonth = 1; state.viewYear += 1; }
+            renderCalendarGrid();
+        });
+        modal.querySelector('#kht-today-btn').addEventListener('click', function () {
+            state.todayYmd = getTodayYmd(state.timeZone);
+            var p = parseYmd(state.todayYmd);
+            state.viewYear = p.y;
+            state.viewMonth = p.m;
+            state.selectedYmd = state.todayYmd;
+            renderCalendarGrid();
+            renderInfoPanels();
+        });
+
+        var fBtns = modal.querySelectorAll('.kht-filter-btn');
+        for (var i = 0; i < fBtns.length; i++) {
+            fBtns[i].addEventListener('click', function () {
+                state.filter = this.getAttribute('data-filter') || 'all';
+                renderSpecialDaysList();
+            });
+        }
+
+        modal.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeModal();
+                return;
+            }
+            if (e.key === 'Tab') {
+                var focusables = getFocusable(modal);
+                if (!focusables.length) return;
+                if (e.shiftKey && document.activeElement === focusables[0]) {
+                    e.preventDefault();
+                    focusables[focusables.length - 1].focus();
+                } else if (!e.shiftKey && document.activeElement === focusables[focusables.length - 1]) {
+                    e.preventDefault();
+                    focusables[0].focus();
+                }
+            }
+        });
+
+        return { backdrop: backdrop, modal: modal };
+    }
+
+    var KaraaslanTakvimWidget = {
+        mount: function (opts) {
+            if (state.mounted) return this;
+            opts = opts || {};
+            state.timeZone = opts.timeZone || 'Europe/Istanbul';
+            state.todayYmd = getTodayYmd(state.timeZone);
+            var p = parseYmd(state.todayYmd);
+            state.viewYear = p.y;
+            state.viewMonth = p.m;
+            state.selectedYmd = state.todayYmd;
+
+            injectStyles();
+
+            var pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'kht-pill';
+            pill.addEventListener('click', openModal);
+            document.body.appendChild(pill);
+            state.pillBtn = pill;
+
+            var built = buildModal();
+            state.modalBackdrop = built.backdrop;
+            state.modalEl = built.modal;
+            document.body.appendChild(state.modalBackdrop);
+
+            state.mounted = true;
+            updatePill();
+
+            // Gece yarısı gün değişimini dakikada bir kontrol et (her saniye yeniden render etmez)
+            state.dayCheckTimer = setInterval(function () {
+                var nowYmd = getTodayYmd(state.timeZone);
+                if (nowYmd !== state.todayYmd) {
+                    state.todayYmd = nowYmd;
+                    updatePill();
+                    if (state.modalBackdrop && state.modalBackdrop.getAttribute('data-open') === 'true') {
+                        renderCalendarGrid();
+                        renderInfoPanels();
+                        renderSpecialDaysList();
+                    }
+                }
+            }, 60000);
+
+            return this;
+        },
+        open: openModal,
+        close: closeModal,
+        verifiedTurkeyDates: verifiedTurkeyDates,
+        getEventsForYear: getEventsForYear,
+        getWindowEvents: getWindowEvents
+    };
+
+    global.KaraaslanTakvimWidget = KaraaslanTakvimWidget;
+    global.hicriTakvimModalAc = function () { KaraaslanTakvimWidget.open(); };
+    global.v44TakvimAc = function () { KaraaslanTakvimWidget.open(); };
+
+    function bootWidgets() {
+        KaraaslanTakvimWidget.mount({ timeZone: 'Europe/Istanbul' });
+        if (global.KlasikSaatWidget && typeof global.KlasikSaatWidget.mount === 'function') {
+            global.KlasikSaatWidget.mount({
+                mode: 'analog',
+                scale: 2,
+                storageKey: 'karaaslanHome.clock.settings',
+                timeZone: 'Europe/Istanbul',
+                avoidSelector: '.kht-pill'
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootWidgets);
+    } else {
+        bootWidgets();
+    }
+})(typeof window !== 'undefined' ? window : this);
 </script>
 </body>
 </html>
