@@ -446,7 +446,7 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
                         <div class="amount" id="kasada-kalan-market">0.00 TL</div>
                         <div style="font-size:0.7rem; opacity:0.8; margin-top:3px;" hidden id="market-butce-detay">Bütçe: 0 TL</div>
                         <hr style="border:0; border-top:1px solid var(--v35-stroke); margin:8px 0; width:80%;"/>
-                        <div style="font-size:0.8rem; color:var(--text-muted);"> Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-market">0.00 TL</b></div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 10px;"><span>Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-market">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Aktif Dönem KK: <b style="color:var(--text-main);" id="aktif-donem-kk-market">0.00 TL</b></span></div>
                     </div>
                     <div class="top-banner pazar">
                         
@@ -455,7 +455,7 @@ tr:nth-child(even) { background-color: rgba(0,0,0,0.01); }
                         <div class="amount" id="kasada-kalan-pazar">0.00 TL</div>
                         <div style="font-size:0.7rem; opacity:0.8; margin-top:3px;" hidden id="pazar-butce-detay">Bütçe: 0 TL</div>
                         <hr style="border:0; border-top:1px solid var(--v35-stroke); margin:8px 0; width:80%;"/>
-                        <div style="font-size:0.8rem; color:var(--text-muted);"> Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-pazar">0.00 TL</b></div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 10px;"><span>Ana Kasa: <b style="color:var(--text-main);" id="toplam-biriken-pazar">0.00 TL</b></span><span aria-hidden="true" style="opacity:0.4;">|</span><span>Aktif Dönem KK: <b style="color:var(--text-main);" id="aktif-donem-kk-pazar">0.00 TL</b></span></div>
                     </div>
                     <div class="top-banner total-card">
                         <h2>📊 AKTİF DÖNEM TOPLAMI</h2>
@@ -3042,12 +3042,21 @@ window.addEventListener('DOMContentLoaded',()=>{
             const fmtKK = v => (Number(v)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
             
             ['Market', 'Pazar'].forEach(kat => {
-                let n = 0;
+                let n = 0, aktifKK = 0;
                 Object.values(harcamalarObje).forEach(h => {
                     if (isHarcamaSeciliDonemde(h, f)) {
-                        if (!isKKRecord(h)) { if (h.kategori === kat) n += Number(h.nakit) || 0; } 
-                        else {
+                        if (!isKKRecord(h)) {
+                            if (h.kategori === kat) {
+                                n += Number(h.nakit) || 0;
+                                aktifKK += Number(h.kk) || 0;
+                            }
+                        } else {
                             if (h.kasaTipi === kat && !h.anaKasaMi) n += Number(h.nakit) || 0;
+                            const hamKasa = String(h.kasaTipi || h.kategori || '');
+                            const kkBorcOdeme = String(h.odemeTuru || '').toLocaleLowerCase('tr-TR').includes('kk borcu');
+                            if (hamKasa === 'Kredi Kartı' && !kkBorcOdeme && !h.bagliHarcamaKey && (h.harcamaKategorisi || h.kategori) === kat) {
+                                aktifKK += Math.max(0, Number(h.nakit) || 0);
+                            }
                         }
                     }
                 });
@@ -3056,6 +3065,7 @@ window.addEventListener('DOMContentLoaded',()=>{
                 const kalanKK = Number(kkDurum.kalan[kat]) || 0;
 
                 const elKalan = document.getElementById(`kasada-kalan-${kat.toLowerCase()}`); if (elKalan) elKalan.innerText = kalanNakit.toFixed(2) + ' TL';
+                const elAktifKK = document.getElementById(`aktif-donem-kk-${kat.toLowerCase()}`); if (elAktifKK) elAktifKK.innerText = aktifKK.toFixed(2) + ' TL';
                 const elButceDetay = document.getElementById(`${kat.toLowerCase()}-butce-detay`); if (elButceDetay) elButceDetay.innerText = `Bütçe: ${bütce.toFixed(0)} TL`;
                 if(ib) ib.innerHTML += `<tr><td><b>${kat}</b></td><td>${bütce}₺</td><td>${n.toFixed(0)}₺</td><td><b style="color:${kalanKK>0.009?'#d97706':'#15803d'};">${kalanKK.toFixed(2)}₺</b></td></tr>`;
             });
